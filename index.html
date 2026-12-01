@@ -144,6 +144,35 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .age{font-size:11px;padding:1px 6px;border-radius:999px;margin-left:6px;background:#fdecdc;color:#b54708}
 .demo-banner{background:#fff4cc;color:#8a6100;text-align:center;font-size:13px;padding:6px}
 .hint{font-size:12px;color:var(--muted)}
+
+/* ---- v3: cabeçalho compacto, 10 cartões numa linha, topo congelado ---- */
+.topbar{height:48px}
+.neg-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.neg-head h1{margin:0 6px 0 0;font-size:19px}
+.neg-head input,.neg-head select{height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:#fff;font-size:14px}
+.neg-head input[type=search]{flex:1 1 220px;min-width:180px}
+.neg-head select{flex:0 1 auto;max-width:190px}
+.neg-head .btn{height:34px}
+.help{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);cursor:help;background:#fff}
+.kpi-strip{grid-template-columns:repeat(10,minmax(112px,1fr));gap:8px;overflow-x:auto;margin-bottom:6px;padding-bottom:2px}
+.kpi-s{padding:7px 10px;min-width:0}
+.kpi-s .l,.kpi-s .d{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-s .v{font-size:16px;margin-top:2px}
+.funnel{height:8px;margin:4px 0 3px}
+.funnel-legend{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;font-size:11px;margin-bottom:8px;gap:4px 12px}
+.funnel-legend span{flex:none}
+.listcol .count{margin-top:6px;font-size:12px}
+@media (min-width:900px){
+  main.wide{display:flex;flex-direction:column;overflow:hidden;padding:12px 16px 8px;max-width:none}
+  main.wide > *{flex:none}
+  main.wide .split{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  main.wide .listcol{display:flex;flex-direction:column;min-height:0}
+  main.wide .listcol .card{flex:1 1 auto;min-height:0;overflow:auto}
+  main.wide .listcol .table-wrap{overflow:visible}
+  main.wide .panel{position:static;max-height:none;height:100%;overflow:auto;display:flex;flex-direction:column}
+  main.wide .panel .panel-in{flex:1 0 auto}
+  body.lock{overflow:hidden}
+}
 @media (max-width:700px){
   .topbar{padding:0 12px;gap:8px}.userbox span{display:none}main{padding:14px}
   .bar-row{grid-template-columns:100px 1fr 90px}
@@ -330,7 +359,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
   });
 
   function logoutLocal(text){
-    S.token = null; S.user = null; try { if (!DEMO) localStorage.removeItem('nrs_token'); } catch(e) {}
+    S.token = null; S.user = null; try { if (!DEMO) { localStorage.removeItem('nrs_token'); localStorage.removeItem('nrs_cache'); } } catch(e) {}
     closeModal(); showLogin(text);
   }
 
@@ -338,14 +367,31 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
   $('btnSenha').addEventListener('click', openSenha);
 
   // ------------------------------------------------------------ app
+  // Cache local: a tela abre na hora com os últimos dados e atualiza em segundo plano.
+  function readCache(){ if (DEMO) return null; try { var c = JSON.parse(localStorage.getItem('nrs_cache') || 'null'); return c && c.t === S.token ? c.d : null; } catch(e) { return null; } }
+  function writeCache(d){ if (DEMO) return; try { localStorage.setItem('nrs_cache', JSON.stringify({ t: S.token, d: d })); } catch(e) {} }
+
+  function applyInit(r){ S.user = r.user; S.listas = r.listas; S.negocios = r.negocios; S.ultimos = r.ultimos || {}; }
+  function showApp(view){
+    $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
+    $('userName').textContent = S.user.nome + ' · ' + S.user.perfil;
+    $('navUsuarios').classList.toggle('hidden', !isAdmin());
+    go(view || currentView || 'negocios');
+  }
+
   function startApp(view){
+    var cached = readCache();
+    if (cached) { applyInit(cached); showApp(view); }
     return run('api_init', S.token).then(function(r){
-      S.user = r.user; S.listas = r.listas; S.negocios = r.negocios; S.ultimos = r.ultimos || {};
-      $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
+      writeCache(r);
+      applyInit(r);
+      if (!cached) { showApp(view); return; }
+      // já está na tela: atualiza sem perder filtros, ordenação nem o painel aberto
       $('userName').textContent = S.user.nome + ' · ' + S.user.perfil;
       $('navUsuarios').classList.toggle('hidden', !isAdmin());
-      go(view || currentView || 'negocios');
-    }).catch(function(e){ if (e.message.indexOf('SESSAO') === -1 && S.token) showLogin(e.message); });
+      if (currentView === 'negocios') refreshList();
+      else if (currentView === 'painel') renderPainel();
+    }).catch(function(e){ if (e.message.indexOf('SESSAO') === -1 && S.token && !cached) showLogin(e.message); });
   }
 
   function reload(view, after){ return run('api_init', S.token).then(function(r){ S.negocios = r.negocios; S.ultimos = r.ultimos || {}; S.listas = r.listas; if (view) go(view); if (after) after(); }); }
@@ -355,6 +401,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
     if (currentView === 'negocios' && view !== 'negocios' && isDirty() && !window.confirm('Há alterações não salvas no negócio aberto. Sair mesmo assim?')) return;
     currentView = view;
     $('main').classList.toggle('wide', view === 'negocios');
+    fitMain();
     Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function(b){ b.classList.toggle('active', b.getAttribute('data-view') === view || (view === 'detalhe' && b.getAttribute('data-view') === 'negocios')); });
     window.scrollTo(0,0);
     if (view === 'painel') renderPainel();
@@ -362,6 +409,16 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
     else if (view === 'detalhe') renderDetalhe(arg);
     else if (view === 'usuarios') renderUsuarios();
   }
+  // Na tela de negócios (desktop) a página não rola: o topo fica fixo e só a tabela/painel rolam.
+  function fitMain(){
+    var m = $('main'), fixed = currentView === 'negocios' && window.innerWidth >= 900;
+    document.body.classList.toggle('lock', fixed);
+    if (!fixed) { m.style.height = ''; return; }
+    window.scrollTo(0, 0);
+    m.style.height = Math.max(420, window.innerHeight - m.getBoundingClientRect().top) + 'px';
+  }
+  window.addEventListener('resize', fitMain);
+
   $('nav').addEventListener('click', function(ev){ var b = ev.target.closest('button'); if (b) go(b.getAttribute('data-view')); });
 
   // ------------------------------------------------------------ painel
@@ -525,20 +582,19 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
   function renderLista(){
     var f = S.filtros, L = S.listas;
     $('main').innerHTML =
-      '<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap"><h1 style="margin:0">Negócios</h1>' +
-        '<span class="hint">Clique num indicador para filtrar · clique no cabeçalho para ordenar · ↑ ↓ navegam na lista</span>' +
-        '<button class="btn primary" id="btnNovo" style="margin-left:auto">+ Novo negócio</button></div>' +
-      '<div class="toolbar">' +
+      '<div class="neg-head"><h1>Negócios</h1>' +
         '<input type="search" id="fQ" placeholder="Buscar cliente, cidade, modelo, observação…" value="'+esc(f.q)+'">' +
         (isAdmin() ? '<select id="fVend">'+options(L.vendedores, f.vendedor, 'Todos os vendedores')+'</select>' : '') +
         '<select id="fFab">'+options(L.fabricantes, f.fabricante, 'Todos os fabricantes')+'</select>' +
         '<select id="fSit">'+options(L.situacoes, f.situacao, 'Todas as situações')+'</select>' +
-        '<button class="btn small" id="fClear">Limpar filtros</button>' +
+        '<button class="btn small" id="fClear">Limpar</button>' +
+        '<span class="help" title="Clique num indicador para filtrar · clique no cabeçalho da coluna para ordenar · ↑ ↓ navegam na lista · Ctrl+S salva">?</span>' +
+        '<button class="btn primary" id="btnNovo" style="margin-left:auto">+ Novo negócio</button>' +
       '</div>' +
       '<div class="kpi-strip" id="kpis"></div>' +
       '<div class="funnel" id="funnel"></div><div class="funnel-legend" id="funnelLeg"></div>' +
       '<div class="split" id="split">' +
-        '<div><div class="card" style="padding:0"><div class="table-wrap"><table><thead><tr>' +
+        '<div class="listcol"><div class="card" style="padding:0"><div class="table-wrap"><table><thead><tr>' +
           COLS.map(function(c){ return '<th class="sort'+(c.sm?' hide-sm':'')+(c.money?' money':'')+'" data-k="'+c.k+'">'+esc(c.label)+'<span class="arr">▲</span></th>'; }).join('') +
         '</tr></thead><tbody id="tbody"></tbody></table></div></div>' +
         '<div class="count" id="count" style="margin-top:8px;text-align:right"></div></div>' +
@@ -741,7 +797,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
       var i = S.negocios.findIndex(function(x){ return x.ID === id; });
       if (i >= 0) S.negocios[i] = Object.assign({}, S.negocios[i], rec); else S.negocios.push(rec);
       S.sel = id; S.panelData.negocio = rec; startDraft();
-      refreshList(); renderPanel(); toast('Negócio salvo.');
+      refreshList(); renderPanel(); writeCache({ user:S.user, listas:S.listas, negocios:S.negocios, ultimos:S.ultimos }); toast('Negócio salvo.');
     }).catch(function(e){ toast(e.message, true); btn.disabled = false; });
   }
 
@@ -758,7 +814,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
     }).then(function(r){
       if (S.sel !== o.ID) return;
       S.panelData.contatos = r.contatos;
-      refreshList(); renderPanel(); toast('Contato registrado.');
+      refreshList(); renderPanel(); writeCache({ user:S.user, listas:S.listas, negocios:S.negocios, ultimos:S.ultimos }); toast('Contato registrado.');
     }).catch(function(e){ msg($('qMsg'), e.message); var b = $('qSave'); if (b) b.disabled = false; });
   }
 
