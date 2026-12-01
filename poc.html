@@ -463,6 +463,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
   function isOpen(n){ return FECHADAS.indexOf(String(n.Situacao).toUpperCase()) === -1; }
   function sitU(n){ return String(n.Situacao||'').toUpperCase(); }
   function lastContactDays(n){ var u = S.ultimos[n.ID]; if (!u) return null; var d = parseISO(u.dataHora); return d ? Math.floor((today() - d) / DAY) : null; }
+  function nq(q){ return q + (q === 1 ? ' negócio' : ' negócios'); }
   function sumV(a){ return a.reduce(function(t,n){ return t + (Number(n.Valor)||0); }, 0); }
   function sitColor(s){
     var c = sitClass(s);
@@ -594,12 +595,12 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
     var p30 = rows.filter(KPI_FILTERS.prox30), at = rows.filter(KPI_FILTERS.atraso), sc = rows.filter(KPI_FILTERS.semcont), inc = rows.filter(KPI_FILTERS.incomp);
     var cards = [
       ['', 'Negócios na lista', String(rows.length), money(sumV(rows)) + ' no total'],
-      ['aberto', 'Pipeline em aberto', money(sumV(ab)), ab.length + ' negócios', '#2b6cb0'],
-      ['neg', 'Em negociação', money(sumV(ng)), ng.length + ' negócios', '#2e9b52'],
-      ['prop', 'Propostas enviadas', money(sumV(pr)), pr.length + ' negócios', '#e0a800'],
+      ['aberto', 'Pipeline em aberto', money(sumV(ab)), nq(ab.length), '#2b6cb0'],
+      ['neg', 'Em negociação', money(sumV(ng)), nq(ng.length), '#2e9b52'],
+      ['prop', 'Propostas enviadas', money(sumV(pr)), nq(pr.length), '#e0a800'],
       ['fech', 'Vendas fechadas', money(sumV(fe)), fe.length + ' · conversão ' + conv, '#d92d20'],
       ['', 'Ticket médio', comValor.length ? money(sumV(comValor) / comValor.length) : '—', comValor.length + ' com valor'],
-      ['prox30', 'Fecham em 30 dias', money(sumV(p30)), p30.length + ' negócios'],
+      ['prox30', 'Fecham em 30 dias', money(sumV(p30)), nq(p30.length)],
       ['atraso', 'Previsão vencida', String(at.length), money(sumV(at)), '', at.length > 0],
       ['semcont', 'Sem contato 15+ dias', String(sc.length), 'negócios em aberto', '', sc.length > 0],
       ['incomp', 'Cadastro incompleto', String(inc.length), 'sem valor, previsão ou tipo', '', inc.length > 0]
