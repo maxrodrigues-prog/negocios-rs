@@ -173,6 +173,36 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
   main.wide .panel .panel-in{flex:1 0 auto}
   body.lock{overflow:hidden}
 }
+/* ---- v4: janela do negócio ---- */
+.neg-ov{z-index:25}
+.modal.neg-modal{max-width:1220px;width:96vw;height:92vh;max-height:none;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.nm-head{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);flex:none}
+.nm-title{flex:1;min-width:0}.nm-title .t{font-size:20px;font-weight:600;line-height:1.25}.nm-title .s{color:var(--muted);font-size:13px;margin-top:3px}
+.nm-nav{display:flex;align-items:center;gap:6px}.nm-nav .btn{width:34px;justify-content:center;padding:0;font-size:18px}
+.nm-body{flex:1 1 auto;overflow:auto;padding:14px 20px 18px;min-height:0}
+.nm-sit{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.nm-lbl{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-right:4px}
+.todo{border:1px solid #f5c48a;border-left:5px solid #f79009;background:#fff8ed;border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.todo.ok{border-color:#a6dcb6;border-left-color:#2e9b52;background:var(--green-bg);color:var(--green);font-weight:600}
+.todo-h{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#b54708;margin-bottom:4px}
+.todo-i{display:flex;gap:10px;align-items:flex-start;padding:3px 0;font-size:14px;line-height:1.45}
+.todo-i i{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block;margin-top:5px}
+.todo-i span{color:#6b4e16}
+.dot-red{background:#d92d20}.dot-orange{background:#f79009}.dot-blue{background:#2b6cb0}
+.nm-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+.nm-cont{border:2px solid var(--brand-2);border-radius:12px;background:#f3f8fd;padding:14px 16px}
+.nm-cont-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.nm-cont-h span:first-child{font-size:16px;font-weight:700;color:var(--brand)}
+.nm-cont-h .dados-t{color:var(--text)!important}
+.nm-cont .quick{background:#fff;border:1px solid #b9cfe8;border-radius:10px;padding:12px}
+.q-t{font-size:13px;font-weight:600;margin-bottom:8px}
+.nm-cont #qResumo{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px;min-height:100px;background:#fff}
+.nm-cont #qResumo:focus{outline:none;border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(43,108,176,.18)}
+.nm-dados{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff}
+.eg .need{border-color:#f79009!important;background:#fff8ed}
+.eg label .falta{color:#b54708;font-weight:700;margin-left:4px}
+.neg-modal .dirtybar{flex:none;position:static;padding:10px 20px}
+@media (max-width:900px){.overlay.neg-ov{padding:0}.modal.neg-modal{width:100vw;height:100vh;max-width:none;border-radius:0}.nm-grid{grid-template-columns:1fr}.nm-head{padding:12px 14px}.nm-body{padding:12px 14px}}
 @media (max-width:700px){
   .topbar{padding:0 12px;gap:8px}.userbox span{display:none}main{padding:14px}
   .bar-row{grid-template-columns:100px 1fr 90px}
@@ -598,8 +628,8 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
           COLS.map(function(c){ return '<th class="sort'+(c.sm?' hide-sm':'')+(c.money?' money':'')+'" data-k="'+c.k+'">'+esc(c.label)+'<span class="arr">▲</span></th>'; }).join('') +
         '</tr></thead><tbody id="tbody"></tbody></table></div></div>' +
         '<div class="count" id="count" style="margin-top:8px;text-align:right"></div></div>' +
-        '<div class="card panel hidden" id="panel"></div>' +
-      '</div>';
+      '</div>' +
+      '<div class="overlay neg-ov hidden" id="negOv"><div class="modal neg-modal" id="panel" role="dialog" aria-modal="true"></div></div>';
 
     function bind(id, key){ var el = $(id); if (!el) return; el.addEventListener('input', function(){ f[key] = el.value; refreshList(); }); }
     bind('fQ','q'); bind('fVend','vendedor'); bind('fFab','fabricante'); bind('fSit','situacao');
@@ -614,7 +644,8 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
     });
     $('kpis').addEventListener('click', function(ev){ var b = ev.target.closest('[data-kpi]'); if (!b) return; var k = b.getAttribute('data-kpi'); S.kpi = (S.kpi === k) ? '' : k; refreshList(); });
     refreshList();
-    if (S.sel) { $('split').classList.add('has-sel'); $('panel').classList.remove('hidden'); if (S.draft) renderPanel(); else selectRow(S.sel, true); }
+    $('negOv').addEventListener('mousedown', function(ev){ if (ev.target.id === 'negOv') closePanel(); });
+    if (S.sel) { $('negOv').classList.remove('hidden'); if (S.draft) renderPanel(); else selectRow(S.sel, true); }
   }
 
   function refreshList(){
@@ -687,9 +718,8 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
     if (!force && id === S.sel && S.draft) return;
     if (!force && !confirmDiscard()) return;
     S.sel = id; S.draft = null; S.panelData = null;
-    $('split').classList.add('has-sel'); $('panel').classList.remove('hidden'); markSel();
-    $('panel').innerHTML = '<div class="panel-in"><div class="empty">Carregando…</div></div>';
-    if (window.innerWidth < 1100) $('panel').scrollIntoView({ behavior:'smooth', block:'start' });
+    $('negOv').classList.remove('hidden'); markSel();
+    $('panel').innerHTML = '<div class="nm-body"><div class="empty">Carregando…</div></div>';
     if (id === 'novo') {
       S.panelData = { negocio: { ID:'', Cliente:'', Situacao: S.listas.situacoes[0], Tipo:'Venda', Vendedor: isAdmin() ? '' : S.user.vendedor }, contatos: [] };
       startDraft(); renderPanel(); return;
@@ -701,10 +731,10 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
   function closePanel(){
     if (!confirmDiscard()) return;
     S.sel = null; S.draft = null; S.panelData = null;
-    $('split').classList.remove('has-sel'); $('panel').classList.add('hidden'); $('panel').innerHTML = ''; markSel();
+    $('negOv').classList.add('hidden'); $('panel').innerHTML = ''; markSel();
   }
 
-  function renderPanel(){
+  function renderPanelV2(){
     var n = S.draft, o = S.orig, isNew = !o.ID, L = S.listas, cs = S.panelData.contatos;
     function fld(f, label, html, full){ return '<div'+(full?' class="full"':'')+'><label for="pf_'+f+'">'+esc(label)+'</label>'+html+'</div>'; }
     function inp(f, type, extra){ return '<input id="pf_'+f+'" data-f="'+f+'" type="'+(type||'text')+'" value="'+esc(n[f]==null?'':n[f])+'"'+(extra||'')+'>'; }
@@ -777,6 +807,129 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
     }
   }
 
+  // ---- janela do negócio: alertas "o que fazer agora" + contatos em destaque + dados
+  function attention(o, cs){
+    var A = [], need = {};
+    if (!o.ID) return { list: A, need: need };
+    var hoje = today(), open = isOpen(o);
+    if (open) {
+      var dias = lastContactDays(o);
+      if (dias === null) A.push(['red', 'Nenhum contato registrado', 'Registre o primeiro contato com o vendedor.']);
+      else if (dias > 15) A.push(['orange', 'Último contato há ' + dias + ' dias', 'Peça uma atualização ao vendedor.']);
+      var prev = parseISO(o.PrevisaoFechamento);
+      if (prev && prev < hoje) { A.push(['red', 'Previsão de fechamento vencida (' + dateBR(o.PrevisaoFechamento) + ')', 'Atualize a previsão ou a situação.']); need.PrevisaoFechamento = 1; }
+      else if (prev && (prev - hoje) <= 7 * DAY) A.push(['blue', 'Fecha em ' + Math.round((prev - hoje) / DAY) + ' dia(s)', 'Confirme com o vendedor se está tudo certo.']);
+      var last = cs[0];
+      if (last && last.DataRetorno) {
+        var dr = parseISO(last.DataRetorno);
+        if (dr && dr < hoje) A.push(['red', 'Retorno atrasado (combinado para ' + dateBR(last.DataRetorno) + ')', last.ProximoPasso || 'Fazer o retorno combinado.']);
+        else if (dr && dr - hoje === 0) A.push(['orange', 'Retorno combinado para hoje', last.ProximoPasso || 'Fazer o retorno combinado.']);
+        else if (dr) A.push(['blue', 'Próximo retorno em ' + dateBR(last.DataRetorno), last.ProximoPasso || '']);
+      } else if (last && last.ProximoPasso) A.push(['blue', 'Próximo passo combinado', last.ProximoPasso]);
+    }
+    var falta = [];
+    if (!Number(o.Valor)) { falta.push('valor'); need.Valor = 1; }
+    if (open && !o.PrevisaoFechamento) { falta.push('previsão de fechamento'); need.PrevisaoFechamento = 1; }
+    if (!o.Tipo) { falta.push('tipo'); need.Tipo = 1; }
+    if (falta.length) A.push(['orange', 'Cadastro incompleto', 'Falta preencher: ' + falta.join(', ') + ' (campos marcados em laranja).']);
+    return { list: A, need: need };
+  }
+
+  function renderPanel(){
+    var n = S.draft, o = S.orig, isNew = !o.ID, L = S.listas, cs = S.panelData.contatos;
+    var at = attention(o, cs);
+    function lab(f, label){ return '<label for="pf_'+f+'">'+esc(label)+(at.need[f] ? '<span class="falta">· falta</span>' : '')+'</label>'; }
+    function cls(f){ return at.need[f] ? ' class="need"' : ''; }
+    function fld(f, label, html, full){ return '<div'+(full?' class="full"':'')+'>'+lab(f, label)+html+'</div>'; }
+    function inp(f, type, extra){ return '<input id="pf_'+f+'" data-f="'+f+'"'+cls(f)+' type="'+(type||'text')+'" value="'+esc(n[f]==null?'':n[f])+'"'+(extra||'')+'>'; }
+    function sel(f, list, blank, dis){ return '<select id="pf_'+f+'" data-f="'+f+'"'+cls(f)+(dis?' disabled':'')+'>'+options(list, n[f], blank)+'</select>'; }
+    var ids = Array.prototype.map.call(document.querySelectorAll('#tbody tr[data-id]'), function(tr){ return tr.getAttribute('data-id'); });
+    var pos = ids.indexOf(o.ID);
+    var dias = isNew ? null : lastContactDays(o);
+
+    $('panel').innerHTML =
+      '<div class="nm-head">' +
+        '<div class="nm-title"><div class="t" id="pTitle">'+esc(n.Cliente || (isNew ? 'Novo negócio' : '—'))+'</div>' +
+          '<div class="s">'+(isNew ? 'Preencha os dados e salve' : esc(o.ID)+' · Vendedor: '+esc(o.Vendedor||'—')+(o.Cidade ? ' · '+esc(o.Cidade) : '')+' · '+money(o.Valor)+' · atualizado '+dateBR(o.AtualizadoEm))+'</div></div>' +
+        (!isNew && pos >= 0 ? '<div class="nm-nav"><button class="btn small" id="pPrev" title="Negócio anterior"'+(pos === 0 ? ' disabled' : '')+'>‹</button><span class="hint">'+(pos+1)+' de '+ids.length+'</span><button class="btn small" id="pNext" title="Próximo negócio"'+(pos === ids.length-1 ? ' disabled' : '')+'>›</button></div>' : '') +
+        '<button class="x" id="pClose" title="Fechar (Esc)" aria-label="Fechar">×</button>' +
+      '</div>' +
+      '<div class="nm-body">' +
+        '<div class="nm-sit"><span class="nm-lbl">Situação</span><div class="pills" id="pSit">' +
+          L.situacoes.map(function(s){ return '<button type="button" class="pill '+sitClass(s)+(s===n.Situacao?' on':'')+'" data-sit="'+esc(s)+'">'+esc(s)+'</button>'; }).join('') + '</div></div>' +
+        (isNew ? '' : (at.list.length
+          ? '<div class="todo"><div class="todo-h">O que fazer agora</div>' + at.list.map(function(a){ return '<div class="todo-i"><i class="dot-'+a[0]+'"></i><div><b>'+esc(a[1])+'</b>'+(a[2] ? ' <span>— '+esc(a[2])+'</span>' : '')+'</div></div>'; }).join('') + '</div>'
+          : '<div class="todo ok">✓ Tudo em dia neste negócio.</div>')) +
+        '<div class="nm-grid">' +
+          '<section class="nm-cont">' +
+            '<div class="nm-cont-h"><span>Contatos com o vendedor</span><span class="hint">'+(isNew ? '' : cs.length+' registrado(s)'+(dias !== null ? ' · último há '+dias+' dia(s)' : ''))+'</span></div>' +
+            (isNew ? '<p class="hint">Salve o negócio para poder registrar contatos.</p>' :
+              '<div class="quick"><div class="q-t">Registrar novo contato</div><div id="qMsg"></div><div class="chips" id="qMeio">' +
+                L.meios.map(function(m){ return '<button type="button" class="chip'+(m===S.meio?' on':'')+'" data-meio="'+esc(m)+'">'+esc(m)+'</button>'; }).join('') + '</div>' +
+                '<textarea id="qResumo" rows="4" placeholder="O que foi conversado? Ex.: vendedor falou com o cliente, que pediu nova proposta…"></textarea>' +
+                '<div class="eg" style="margin-top:8px"><div><label for="qProx">Próximo passo</label><input id="qProx" placeholder="Ex.: ligar para confirmar"></div>' +
+                '<div><label for="qRet">Data de retorno</label><input id="qRet" type="date"></div>' +
+                '<div><label for="qData">Data e hora do contato</label><input id="qData" type="datetime-local" value="'+nowLocal()+'"></div>' +
+                '<div style="display:flex;align-items:flex-end;justify-content:flex-end"><button class="btn primary" id="qSave">Registrar contato</button></div></div></div>' +
+              '<div class="timeline" style="margin-top:12px">' +
+                (cs.length ? cs.map(function(c){
+                  return '<div class="tl-item"><div class="tl-head"><span><b>'+esc(c.Meio)+'</b> · '+esc(c.RegistradoPor)+'</span><span>'+dateBR(c.DataHora)+'</span></div>' +
+                    '<div class="tl-body">'+esc(c.Resumo)+'</div>' +
+                    (c.ProximoPasso || c.DataRetorno ? '<div class="tl-next">Próximo passo: '+esc(c.ProximoPasso||'—')+(c.DataRetorno ? ' · retorno em '+dateBR(c.DataRetorno) : '')+'</div>' : '') + '</div>';
+                }).join('') : '<div class="empty">Nenhum contato registrado ainda.</div>') +
+              '</div>') +
+          '</section>' +
+          '<section class="nm-dados"><div class="nm-cont-h"><span class="dados-t">Dados do negócio</span></div><div class="eg">' +
+            fld('Cliente', 'Cliente *', inp('Cliente'), true) +
+            fld('Cidade', 'Cidade', inp('Cidade')) +
+            fld('Vendedor', 'Vendedor *', sel('Vendedor', L.vendedores, 'Selecione', !isAdmin())) +
+            fld('Fabricante', 'Fabricante', sel('Fabricante', L.fabricantes, 'Selecione')) +
+            fld('Modelo', 'Modelo', '<select id="pf_Modelo" data-f="Modelo"></select>') +
+            fld('Tipo', 'Tipo', sel('Tipo', L.tipos, 'Selecione')) +
+            fld('Valor', 'Valor (R$)', inp('Valor', 'number', ' min="0" step="1000"')) +
+            fld('PrevisaoFechamento', 'Previsão de fechamento', inp('PrevisaoFechamento', 'date'), true) +
+            fld('Descricao', 'Descrição do equipamento / acessório', inp('Descricao'), true) +
+            fld('Obs', 'Observações', '<textarea id="pf_Obs" data-f="Obs" rows="6" placeholder="Anotações gerais sobre o negócio">'+esc(n.Obs||'')+'</textarea>', true) +
+          '</div></section>' +
+        '</div>' +
+      '</div>' +
+      '<div class="dirtybar'+(isDirty() ? '' : ' hidden')+'" id="pBar"><span>'+(isNew ? 'Novo negócio' : 'Alterações não salvas nos dados do negócio')+'</span>' +
+        '<button class="btn small" id="pDiscard">'+(isNew ? 'Cancelar' : 'Descartar')+'</button><button class="btn primary small" id="pSave">Salvar (Ctrl+S)</button></div>';
+
+    fillModelos();
+    markChanges();
+    $('pClose').addEventListener('click', closePanel);
+    if ($('pPrev')) $('pPrev').addEventListener('click', function(){ if (pos > 0) selectRow(ids[pos-1]); });
+    if ($('pNext')) $('pNext').addEventListener('click', function(){ if (pos < ids.length-1) selectRow(ids[pos+1]); });
+    $('pSit').addEventListener('click', function(ev){ var b = ev.target.closest('[data-sit]'); if (!b) return; S.draft.Situacao = b.getAttribute('data-sit');
+      Array.prototype.forEach.call($('pSit').children, function(x){ x.classList.toggle('on', x === b); }); markChanges(); });
+    Array.prototype.forEach.call($('panel').querySelectorAll('[data-f]'), function(el){
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', function(){
+        var f = el.getAttribute('data-f'); S.draft[f] = el.value;
+        if (f === 'Fabricante') { S.draft.Modelo = ''; fillModelos(); }
+        if (f === 'Cliente') $('pTitle').textContent = el.value || 'Novo negócio';
+        if (el.value) el.classList.remove('need');
+        markChanges();
+      });
+    });
+    $('pDiscard').addEventListener('click', function(){ if (isNew) { S.draft = null; closePanel(); return; } S.draft = JSON.parse(JSON.stringify(S.orig)); renderPanel(); });
+    $('pSave').addEventListener('click', savePanel);
+    if (!isNew) {
+      $('qMeio').addEventListener('click', function(ev){ var b = ev.target.closest('[data-meio]'); if (!b) return; S.meio = b.getAttribute('data-meio');
+        Array.prototype.forEach.call($('qMeio').children, function(x){ x.classList.toggle('on', x === b); }); });
+      $('qSave').addEventListener('click', saveContato);
+      $('qResumo').addEventListener('keydown', function(ev){ if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') { ev.preventDefault(); saveContato(); } });
+      $('qResumo').focus();
+    } else { $('pf_Cliente').focus(); }
+
+    function fillModelos(){
+      var fab = S.draft.Fabricante;
+      var mods = L.modelos.filter(function(m){ return !fab || m.fabricante === fab; }).map(function(m){ return m.modelo; });
+      if (S.draft.Modelo && mods.indexOf(String(S.draft.Modelo)) === -1) mods.unshift(String(S.draft.Modelo));
+      $('pf_Modelo').innerHTML = options(mods, S.draft.Modelo, 'Selecione');
+    }
+  }
+
   function markChanges(){
     if (!S.draft) return;
     Array.prototype.forEach.call($('panel').querySelectorAll('[data-f]'), function(el){
@@ -828,6 +981,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 
   document.addEventListener('keydown', function(ev){
     if (currentView !== 'negocios' || $('modalRoot').innerHTML) return;
+    if (ev.key === 'Escape' && $('negOv') && !$('negOv').classList.contains('hidden')) { closePanel(); return; }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's' && S.draft) { ev.preventDefault(); if (isDirty()) savePanel(); return; }
     var tag = (document.activeElement && document.activeElement.tagName) || '';
     if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
