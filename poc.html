@@ -172,6 +172,8 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
   main.wide .panel{position:static;max-height:none;height:100%;overflow:auto;display:flex;flex-direction:column}
   main.wide .panel .panel-in{flex:1 0 auto}
   body.lock{overflow:hidden}
+  main.wide .fill{flex:1 1 auto;min-height:0;overflow:auto}
+  main.wide .fill .table-wrap{overflow:visible}
 }
 /* ---- v4: janela do negócio ---- */
 .neg-ov{z-index:25}
@@ -472,7 +474,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
   function go(view, arg){
     if (currentView === 'negocios' && view !== 'negocios' && isDirty() && !window.confirm('Há alterações não salvas no negócio aberto. Sair mesmo assim?')) return;
     currentView = view;
-    $('main').classList.toggle('wide', view === 'negocios');
+    $('main').classList.toggle('wide', view === 'negocios' || view === 'maquinas');
     fitMain();
     Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function(b){ b.classList.toggle('active', b.getAttribute('data-view') === view || (view === 'detalhe' && b.getAttribute('data-view') === 'negocios')); });
     window.scrollTo(0,0);
@@ -484,7 +486,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
   }
   // Na tela de negócios (desktop) a página não rola: o topo fica fixo e só a tabela/painel rolam.
   function fitMain(){
-    var m = $('main'), fixed = currentView === 'negocios' && window.innerWidth >= 900;
+    var m = $('main'), fixed = (currentView === 'negocios' || currentView === 'maquinas') && window.innerWidth >= 900;
     document.body.classList.toggle('lock', fixed);
     if (!fixed) { m.style.height = ''; return; }
     window.scrollTo(0, 0);
@@ -1059,7 +1061,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
           '<div style="display:flex;align-items:flex-end;gap:8px"><button class="btn primary" id="mqSave">Incluir</button><button class="btn hidden" id="mqCancel">Cancelar</button></div>' +
         '</div></div>' +
       '<div class="toolbar"><input type="search" id="mqQ" placeholder="Buscar modelo ou fabricante…"><select id="mqF"></select><span class="count" id="mqCount"></span></div>' +
-      '<div class="card" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Fabricante</th><th>Modelo</th><th>Usado em</th><th style="width:170px"></th></tr></thead><tbody id="mqBody"><tr><td colspan="4" class="empty">Carregando…</td></tr></tbody></table></div></div>';
+      '<div class="card fill" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Fabricante</th><th>Modelo</th><th>Usado em</th><th style="width:170px"></th></tr></thead><tbody id="mqBody"><tr><td colspan="4" class="empty">Carregando…</td></tr></tbody></table></div></div>';
     var data = { fabricantes: [], maquinas: [] };
 
     function load(){
