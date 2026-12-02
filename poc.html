@@ -154,7 +154,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .neg-head select{flex:0 1 auto;max-width:190px}
 .neg-head .btn{height:34px}
 .help{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);cursor:help;background:#fff}
-.kpi-strip{grid-template-columns:repeat(10,minmax(112px,1fr));gap:8px;overflow-x:auto;margin-bottom:6px;padding-bottom:2px}
+.kpi-strip{grid-template-columns:repeat(12,minmax(100px,1fr));gap:8px;overflow-x:auto;margin-bottom:6px;padding-bottom:2px}
 .kpi-s{padding:7px 10px;min-width:0}
 .kpi-s .l,.kpi-s .d{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi-s .v{font-size:16px;margin-top:2px}
@@ -251,6 +251,13 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .tleg b{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px;vertical-align:-1px}
 .dot-on{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2e9b52;margin-right:6px;box-shadow:0 0 0 3px #d7f0de}
 td.nw{white-space:nowrap}
+
+/* ---- v7: próximo retorno ---- */
+.rtag{font-size:11px;padding:1px 6px;border-radius:999px;margin-left:6px;font-weight:600;white-space:nowrap}
+.r-late{background:var(--red-bg);color:var(--red)}
+.r-today{background:#fdecdc;color:#b54708}
+.r-soon{background:#e8f1fb;color:var(--brand)}
+.ret-px{max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 @media (max-width:700px){
   .topbar{padding:0 12px;gap:8px}.userbox span{display:none}main{padding:14px}
@@ -353,7 +360,7 @@ td.nw{white-space:nowrap}
       negs.push(n);
       var q = rnd() < 0.3 ? 0 : 1 + Math.floor(rnd() * 3);
       for (var k = 0; k < q; k++) { var dc = new Date(); dc.setDate(dc.getDate() - Math.floor(rnd() * 45)); dc.setHours(8 + Math.floor(rnd() * 10), Math.floor(rnd() * 60));
-        conts.push({ ID: 'C' + (++c), NegocioID: n.ID, DataHora: iso(dc).slice(0,16), Meio: pick(meios), Resumo: pick(frases), ProximoPasso: rnd() < 0.4 ? 'Ligar para confirmar' : '', DataRetorno: '', RegistradoPor: n.Vendedor }); }
+        conts.push({ ID: 'C' + (++c), NegocioID: n.ID, DataHora: iso(dc).slice(0,16), Meio: pick(meios), Resumo: pick(frases), ProximoPasso: rnd() < 0.5 ? pick(['Nova visita para apresentar proposta','Ligar para confirmar','Levar máquina para demonstração']) : '', DataRetorno: rnd() < 0.55 ? (function(){ var r = new Date(); r.setDate(r.getDate() + Math.floor(rnd() * 20) - 8); return iso(r).slice(0,10); })() : '', RegistradoPor: n.Vendedor }); }
     }
     var mods = []; Object.keys(fab).forEach(function(k){ fab[k].forEach(function(m){ mods.push({ modelo:m, fabricante:k }); }); });
     DEMO_DB = { negs: negs, conts: conts, listas: { vendedores: vend, fabricantes: Object.keys(fab), modelos: mods, situacoes: sits, meios: meios.concat(['Outro']), tipos: ['Venda','Locação'] },
@@ -362,7 +369,7 @@ td.nw{white-space:nowrap}
   }
   function demoApi(fn, args){
     var db = demoDb();
-    function ultimos(){ var u = {}; db.conts.forEach(function(c){ var p = u[c.NegocioID]; if (!p || c.DataHora > p.dataHora) u[c.NegocioID] = { dataHora:c.DataHora, meio:c.Meio, qtd:(p?p.qtd:0)+1 }; else p.qtd++; }); return u; }
+    function ultimos(){ var u = {}; db.conts.forEach(function(c){ var p = u[c.NegocioID]; if (!p || c.DataHora > p.dataHora) u[c.NegocioID] = { dataHora:c.DataHora, meio:c.Meio, qtd:(p?p.qtd:0)+1, retorno:c.DataRetorno||'', proximo:c.ProximoPasso||'' }; else p.qtd++; }); return u; }
     var R = {
       api_needsBootstrap: function(){ return false; },
       api_login: function(){ return { token:'demo', user: db.user }; },
@@ -643,9 +650,12 @@ td.nw{white-space:nowrap}
     prox30: function(n){ var d = parseISO(n.PrevisaoFechamento); return isOpen(n) && d && d >= today() && (d - today()) <= 30 * DAY; },
     atraso: function(n){ var d = parseISO(n.PrevisaoFechamento); return isOpen(n) && d && d < today(); },
     semcont: function(n){ if (!isOpen(n)) return false; var x = lastContactDays(n); return x === null || x > 15; },
-    incomp: function(n){ return !Number(n.Valor) || !n.PrevisaoFechamento || !n.Tipo; }
+    incomp: function(n){ return !Number(n.Valor) || !n.PrevisaoFechamento || !n.Tipo; },
+    rethoje: function(n){ var d = retornoDate(n); return isOpen(n) && d && d - today() === 0; },
+    retatraso: function(n){ var d = retornoDate(n); return isOpen(n) && d && d < today(); }
   };
-  var KPI_LABEL = { aberto:'Pipeline em aberto', neg:'Em negociação', prop:'Propostas enviadas', fech:'Vendas fechadas', prox30:'Fecham em 30 dias', atraso:'Previsão vencida', semcont:'Sem contato há 15+ dias', incomp:'Cadastro incompleto' };
+  function retornoDate(n){ var u = S.ultimos[n.ID]; return u && u.retorno ? parseISO(u.retorno) : null; }
+  var KPI_LABEL = { aberto:'Pipeline em aberto', neg:'Em negociação', prop:'Propostas enviadas', fech:'Vendas fechadas', prox30:'Fecham em 30 dias', atraso:'Previsão vencida', semcont:'Sem contato há 15+ dias', incomp:'Cadastro incompleto', rethoje:'Retornos para hoje', retatraso:'Retornos atrasados' };
 
   var COLS = [
     { k:'Cliente', label:'Cliente' },
@@ -653,6 +663,7 @@ td.nw{white-space:nowrap}
     { k:'Equip', label:'Equipamento', sm:true },
     { k:'Situacao', label:'Situação' },
     { k:'PrevisaoFechamento', label:'Previsão', sm:true },
+    { k:'Retorno', label:'Próximo retorno', sm:true },
     { k:'Valor', label:'Valor', money:true },
     { k:'Ultimo', label:'Último contato', sm:true }
   ];
@@ -661,6 +672,7 @@ td.nw{white-space:nowrap}
     if (k === 'Valor') return Number(n.Valor) || null;
     if (k === 'Equip') return ((n.Fabricante||'') + ' ' + (n.Modelo||'')).trim().toLowerCase() || null;
     if (k === 'Ultimo') { var u = S.ultimos[n.ID]; return u ? u.dataHora : null; }
+    if (k === 'Retorno') { var r = S.ultimos[n.ID]; return r && r.retorno ? r.retorno : null; }
     var v = n[k]; return (v === '' || v == null) ? null : String(v).toLowerCase();
   }
   function baseRows(){
@@ -748,10 +760,18 @@ td.nw{white-space:nowrap}
         '<td>'+badge(n.Situacao)+'</td>' +
         '<td class="hide-sm"'+(venc ? ' style="color:var(--red);font-weight:600" title="Previsão vencida"' : '')+'>'+dateBR(n.PrevisaoFechamento)+'</td>' +
         '<td class="money">'+money(n.Valor)+'</td>' +
+        '<td class="hide-sm">'+retCell(n, u)+'</td>' +
         '<td class="hide-sm">'+(u ? dateBR(u.dataHora).slice(0,10)+(isOpen(n) && dias > 15 ? '<span class="age">'+dias+' dias</span>' : '')+'<div class="sub">'+esc(u.meio)+' · '+u.qtd+' contato(s)</div>' : '<span class="sub">nenhum</span>')+'</td>' +
       '</tr>';
-    }).join('') : '<tr><td colspan="7" class="empty">Nenhum negócio com esses filtros.</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="empty">Nenhum negócio com esses filtros.</td></tr>';
     $('count').textContent = rows.length + ' negócio(s) · ' + money(sumV(rows)) + (S.kpi ? ' · filtro: ' + KPI_LABEL[S.kpi] : '');
+  }
+
+  function retCell(n, u){
+    if (!u || !u.retorno) return '<span class="sub">—</span>';
+    var d = parseISO(u.retorno), dif = d ? Math.round((d - today()) / DAY) : null, open = isOpen(n);
+    var tag = !open || dif === null ? '' : dif < 0 ? '<span class="rtag r-late">atrasado '+(-dif)+'d</span>' : dif === 0 ? '<span class="rtag r-today">hoje</span>' : dif <= 7 ? '<span class="rtag r-soon">em '+dif+'d</span>' : '';
+    return '<span'+(open && dif !== null && dif < 0 ? ' style="color:var(--red);font-weight:600"' : '')+'>'+dateBR(u.retorno)+'</span>'+tag+(u.proximo ? '<div class="sub ret-px" title="'+esc(u.proximo)+'">'+esc(u.proximo)+'</div>' : '');
   }
 
   function renderKpis(rows){
@@ -760,6 +780,7 @@ td.nw{white-space:nowrap}
     var conv = (fe.length + perd.length) ? Math.round(fe.length / (fe.length + perd.length) * 100) + '%' : '—';
     var comValor = rows.filter(function(n){ return Number(n.Valor) > 0; });
     var p30 = rows.filter(KPI_FILTERS.prox30), at = rows.filter(KPI_FILTERS.atraso), sc = rows.filter(KPI_FILTERS.semcont), inc = rows.filter(KPI_FILTERS.incomp);
+    var rh = rows.filter(KPI_FILTERS.rethoje), ra = rows.filter(KPI_FILTERS.retatraso);
     var cards = [
       ['', 'Negócios na lista', String(rows.length), money(sumV(rows)) + ' no total'],
       ['aberto', 'Pipeline em aberto', money(sumV(ab)), nq(ab.length), '#2b6cb0'],
@@ -770,7 +791,9 @@ td.nw{white-space:nowrap}
       ['prox30', 'Fecham em 30 dias', money(sumV(p30)), nq(p30.length)],
       ['atraso', 'Previsão vencida', String(at.length), money(sumV(at)), '', at.length > 0],
       ['semcont', 'Sem contato 15+ dias', String(sc.length), 'negócios em aberto', '', sc.length > 0],
-      ['incomp', 'Cadastro incompleto', String(inc.length), 'sem valor, previsão ou tipo', '', inc.length > 0]
+      ['incomp', 'Cadastro incompleto', String(inc.length), 'sem valor, previsão ou tipo', '', inc.length > 0],
+      ['rethoje', 'Retornos para hoje', String(rh.length), rh.length ? 'visitas / retornos a fazer' : 'nenhum hoje', '#f79009', rh.length > 0],
+      ['retatraso', 'Retornos atrasados', String(ra.length), ra.length ? 'data de retorno já passou' : 'nenhum atrasado', '#d92d20', ra.length > 0]
     ];
     $('kpis').innerHTML = cards.map(function(c){
       var click = !!c[0];
@@ -1450,7 +1473,9 @@ td.nw{white-space:nowrap}
     run('api_addContato', S.token, data).then(function(){
       var prev = S.ultimos[o.ID];
       var dh = data.DataHora || nowLocal();
-      S.ultimos[o.ID] = { dataHora: (!prev || dh > prev.dataHora) ? dh : prev.dataHora, meio: (!prev || dh > prev.dataHora) ? data.Meio : prev.meio, qtd: (prev ? prev.qtd : 0) + 1 };
+      var novo = !prev || dh > prev.dataHora;
+      S.ultimos[o.ID] = { dataHora: novo ? dh : prev.dataHora, meio: novo ? data.Meio : prev.meio, qtd: (prev ? prev.qtd : 0) + 1,
+        retorno: novo ? (data.DataRetorno || '') : (prev.retorno || ''), proximo: novo ? (data.ProximoPasso || '') : (prev.proximo || '') };
       return run('api_getNegocio', S.token, o.ID);
     }).then(function(r){
       if (S.sel !== o.ID) return;
