@@ -240,6 +240,18 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .mtag{display:inline-block;background:#e8f1fb;color:var(--brand);border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;white-space:nowrap}
 @media (max-width:1100px){.cadd-row{grid-template-columns:1fr 1fr}.nm-grid{grid-template-columns:1fr}}
 
+/* ---- v6: acessos ---- */
+.ac-h{font-size:13px;font-weight:700;padding:8px 12px 0}
+.ac-users{max-height:220px;overflow:auto}
+.ac-users thead th{position:sticky;top:0;background:#fff;z-index:1}
+.ac-users tr.on{background:#e8f1fb}
+.tbar{display:flex;height:10px;border-radius:4px;overflow:hidden;background:var(--gray-bg);min-width:120px}
+.tbar span{display:block;height:100%}
+.tleg{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11px;color:var(--muted);margin-top:3px}
+.tleg b{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+.dot-on{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2e9b52;margin-right:6px;box-shadow:0 0 0 3px #d7f0de}
+td.nw{white-space:nowrap}
+
 @media (max-width:700px){
   .topbar{padding:0 12px;gap:8px}.userbox span{display:none}main{padding:14px}
   .bar-row{grid-template-columns:100px 1fr 90px}
@@ -275,6 +287,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
       <button data-view="negocios">Negócios</button>
       <button data-view="maquinas" id="navMaq" class="hidden">Máquinas</button>
       <button data-view="usuarios" id="navUsuarios" class="hidden">Usuários</button>
+      <button data-view="acessos" id="navAcessos" class="hidden">Acessos</button>
     </nav>
     <div class="userbox">
       <span id="userName"></span>
@@ -308,6 +321,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
   function nowLocal(){ var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
   function options(list, sel, blank){ var h = blank !== undefined ? '<option value="">'+esc(blank)+'</option>' : ''; list.forEach(function(v){ h += '<option'+(String(v)===String(sel)?' selected':'')+'>'+esc(v)+'</option>'; }); return h; }
   function isAdmin(){ return S.user && S.user.perfil === 'Admin'; }
+  function seesAll(){ return S.user && ['Admin','Diretor','Gerente'].indexOf(S.user.perfil) !== -1; }
 
   // Dentro do Google usa google.script.run; fora (GitHub Pages) chama a API JSON do Apps Script.
   var API_URL = 'https://script.google.com/macros/s/AKfycbx26k1ddIAeFa_Hwa5xe3zMEJMhx3Z84v7ygQW-ptxcZ2HoUcWQkz9bPS5O08Y1SovvAA/exec';
@@ -366,7 +380,23 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
       api_saveMaquina: function(t, d){ var fab = String(d.fabricante).toUpperCase(); if (db.listas.fabricantes.indexOf(fab) === -1) db.listas.fabricantes.push(fab);
         if (d.row) { var m = db.listas.modelos[d.row-2]; db.negs.forEach(function(n){ if (n.Fabricante === m.fabricante && n.Modelo === m.modelo) { n.Fabricante = fab; n.Modelo = d.modelo; } }); m.modelo = d.modelo; m.fabricante = fab; }
         else db.listas.modelos.push({ modelo: d.modelo, fabricante: fab }); return true; },
-      api_deleteMaquina: function(t, d){ db.listas.modelos.splice(d.row-2, 1); return true; }
+      api_deleteMaquina: function(t, d){ db.listas.modelos.splice(d.row-2, 1); return true; },
+      api_listAcessos: function(t, dias){
+        var pessoas = [['ana@exemplo.com','Ana','Vendedor'],['bruno@exemplo.com','Bruno','Vendedor'],['carla@exemplo.com','Carla','Gerente'],['diretor@exemplo.com','Diretor Demo','Diretor'],['demo@exemplo.com','Demonstração','Admin']];
+        var telas = ['Negócios','Negócio (janela)','Painel','Máquinas'], out = [], seed = 5, now = new Date();
+        function rnd(){ seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+        function iso(d){ var x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0,19); }
+        for (var i = 0; i < 40; i++) {
+          var p = pessoas[Math.floor(rnd() * pessoas.length)], ini = new Date(now - rnd() * Math.min(dias, 7) * 86400000);
+          var dur = 300 + rnd() * 5400, ativo = Math.round(dur * (0.4 + rnd() * 0.5)), tl = {};
+          telas.forEach(function(k){ if (rnd() < 0.7) tl[k] = Math.round(ativo * rnd()); });
+          var fim = new Date(+ini + dur * 1000), modo = rnd();
+          out.push({ id:'A'+i, email:p[0], nome:p[1], perfil:p[2], inicio: iso(ini), ultima: iso(fim), fim: modo < 0.75 ? iso(fim) : '', saida: modo < 0.45 ? 'saiu (botão Sair)' : modo < 0.75 ? 'fechou a aba / navegador' : '', ativo: ativo, telas: tl, dispositivo: rnd() < 0.7 ? 'Chrome · Windows' : 'Chrome · Android (celular)' });
+        }
+        out.push({ id:'AON', email:'carla@exemplo.com', nome:'Carla', perfil:'Gerente', inicio: iso(new Date(now - 1800000)), ultima: iso(now), fim:'', saida:'', ativo: 1500, telas:{ 'Negócios':900, 'Negócio (janela)':600 }, dispositivo:'Edge · Windows' });
+        out.push({ id:'F1', email:'x@exemplo.com', nome:'', perfil:'', inicio: iso(new Date(now - 7200000)), ultima: iso(new Date(now - 7200000)), fim: iso(new Date(now - 7200000)), saida:'login recusado: senha incorreta', ativo:0, telas:{}, dispositivo:'' });
+        return { agora: iso(now), acessos: out };
+      }
     };
     return new Promise(function(resolve, reject){ setTimeout(function(){ try { resolve(R[fn].apply(null, args)); } catch (e) { reject(e); } }, 250); });
   }
@@ -433,11 +463,11 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
   });
 
   function logoutLocal(text){
-    S.token = null; S.user = null; try { if (!DEMO) { localStorage.removeItem('nrs_token'); localStorage.removeItem('nrs_cache'); } } catch(e) {}
+    TRACK.id = null; S.token = null; S.user = null; try { if (!DEMO) { localStorage.removeItem('nrs_token'); localStorage.removeItem('nrs_cache'); } } catch(e) {}
     closeModal(); showLogin(text);
   }
 
-  $('btnSair').addEventListener('click', function(){ var t = S.token; logoutLocal(); run('api_logout', t).catch(function(){}); });
+  $('btnSair').addEventListener('click', function(){ var t = S.token, aid = TRACK.id, tel = trackTake(); TRACK.id = null; logoutLocal(); if (!DEMO) run('api_logout', t, aid, tel).catch(function(){}); });
   $('btnSenha').addEventListener('click', openSenha);
 
   // ------------------------------------------------------------ app
@@ -449,8 +479,9 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
   function showApp(view){
     $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
     $('userName').textContent = S.user.nome + ' · ' + S.user.perfil;
-    $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !isAdmin());
+    $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !isAdmin()); $('navAcessos').classList.toggle('hidden', !isAdmin());
     go(view || currentView || 'negocios');
+    trackStart();
   }
 
   function startApp(view){
@@ -462,7 +493,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
       if (!cached) { showApp(view); return; }
       // já está na tela: atualiza sem perder filtros, ordenação nem o painel aberto
       $('userName').textContent = S.user.nome + ' · ' + S.user.perfil;
-      $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !isAdmin());
+      $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !isAdmin()); $('navAcessos').classList.toggle('hidden', !isAdmin());
       if (currentView === 'negocios') refreshList();
       else if (currentView === 'painel') renderPainel();
     }).catch(function(e){ if (e.message.indexOf('SESSAO') === -1 && S.token && !cached) showLogin(e.message); });
@@ -474,7 +505,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
   function go(view, arg){
     if (currentView === 'negocios' && view !== 'negocios' && isDirty() && !window.confirm('Há alterações não salvas no negócio aberto. Sair mesmo assim?')) return;
     currentView = view;
-    $('main').classList.toggle('wide', view === 'negocios' || view === 'maquinas');
+    $('main').classList.toggle('wide', view === 'negocios' || view === 'maquinas' || view === 'acessos');
     fitMain();
     Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function(b){ b.classList.toggle('active', b.getAttribute('data-view') === view || (view === 'detalhe' && b.getAttribute('data-view') === 'negocios')); });
     window.scrollTo(0,0);
@@ -483,10 +514,11 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
     else if (view === 'detalhe') renderDetalhe(arg);
     else if (view === 'usuarios') renderUsuarios();
     else if (view === 'maquinas') renderMaquinas();
+    else if (view === 'acessos') renderAcessos();
   }
   // Na tela de negócios (desktop) a página não rola: o topo fica fixo e só a tabela/painel rolam.
   function fitMain(){
-    var m = $('main'), fixed = (currentView === 'negocios' || currentView === 'maquinas') && window.innerWidth >= 900;
+    var m = $('main'), fixed = (currentView === 'negocios' || currentView === 'maquinas' || currentView === 'acessos') && window.innerWidth >= 900;
     document.body.classList.toggle('lock', fixed);
     if (!fixed) { m.style.height = ''; return; }
     window.scrollTo(0, 0);
@@ -528,7 +560,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
       '</div>' +
       '<div class="grid two" style="margin-top:16px">' +
         '<div class="card"><h2>Funil por situação</h2>' + bars('Situacao', S.listas.situacoes) + '</div>' +
-        (isAdmin() ? '<div class="card"><h2>Por vendedor</h2>' + bars('Vendedor') + '</div>' : '<div class="card"><h2>Por fabricante</h2>' + bars('Fabricante') + '</div>') +
+        (seesAll() ? '<div class="card"><h2>Por vendedor</h2>' + bars('Vendedor') + '</div>' : '<div class="card"><h2>Por fabricante</h2>' + bars('Fabricante') + '</div>') +
       '</div>';
     function kpi(l, v, s){ return '<div class="card kpi"><div class="label">'+esc(l)+'</div><div class="value">'+v+'</div><div class="sub">'+esc(s)+'</div></div>'; }
   }
@@ -540,7 +572,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
       '<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><h1 style="margin:0">Negócios</h1><button class="btn primary" id="btnNovo" style="margin-left:auto">+ Novo negócio</button></div>' +
       '<div class="toolbar">' +
         '<input type="search" id="fQ" placeholder="Buscar cliente, cidade, modelo…" value="'+esc(f.q)+'">' +
-        (isAdmin() ? '<select id="fVend">'+options(L.vendedores, f.vendedor, 'Todos os vendedores')+'</select>' : '') +
+        (seesAll() ? '<select id="fVend">'+options(L.vendedores, f.vendedor, 'Todos os vendedores')+'</select>' : '') +
         '<select id="fFab">'+options(L.fabricantes, f.fabricante, 'Todos os fabricantes')+'</select>' +
         '<select id="fSit">'+options(L.situacoes, f.situacao, 'Todas as situações')+'</select>' +
       '</div>' +
@@ -659,7 +691,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
     $('main').innerHTML =
       '<div class="neg-head"><h1>Negócios</h1>' +
         '<input type="search" id="fQ" placeholder="Buscar cliente, cidade, modelo, observação…" value="'+esc(f.q)+'">' +
-        (isAdmin() ? '<select id="fVend">'+options(L.vendedores, f.vendedor, 'Todos os vendedores')+'</select>' : '') +
+        (seesAll() ? '<select id="fVend">'+options(L.vendedores, f.vendedor, 'Todos os vendedores')+'</select>' : '') +
         '<select id="fFab">'+options(L.fabricantes, f.fabricante, 'Todos os fabricantes')+'</select>' +
         '<select id="fSit">'+options(L.situacoes, f.situacao, 'Todas as situações')+'</select>' +
         '<button class="btn small" id="fClear">Limpar</button>' +
@@ -689,7 +721,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
       refreshList();
     });
     $('perfToggle').addEventListener('click', function(){ S.perfOpen = !S.perfOpen; try { localStorage.setItem('nrs_perf', S.perfOpen ? '1' : '0'); } catch(e) {} renderPerf(); fitMain(); });
-    $('perfBody').addEventListener('click', function(ev){ var tr = ev.target.closest('tr[data-vend]'); if (!tr || !isAdmin()) return; var v = tr.getAttribute('data-vend'); f.vendedor = (f.vendedor === v) ? '' : v; if ($('fVend')) $('fVend').value = f.vendedor; refreshList(); });
+    $('perfBody').addEventListener('click', function(ev){ var tr = ev.target.closest('tr[data-vend]'); if (!tr || !seesAll()) return; var v = tr.getAttribute('data-vend'); f.vendedor = (f.vendedor === v) ? '' : v; if ($('fVend')) $('fVend').value = f.vendedor; refreshList(); });
     $('kpis').addEventListener('click', function(ev){ var b = ev.target.closest('[data-kpi]'); if (!b) return; var k = b.getAttribute('data-kpi'); S.kpi = (S.kpi === k) ? '' : k; refreshList(); });
     refreshList();
     $('negOv').addEventListener('mousedown', function(ev){ if (ev.target.id === 'negOv') closePanel(); });
@@ -769,7 +801,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
     $('negOv').classList.remove('hidden'); markSel();
     $('panel').innerHTML = '<div class="nm-body"><div class="empty">Carregando…</div></div>';
     if (id === 'novo') {
-      S.panelData = { negocio: { ID:'', Cliente:'', Situacao: S.listas.situacoes[0], Tipo:'Venda', Vendedor: isAdmin() ? '' : S.user.vendedor }, contatos: [] };
+      S.panelData = { negocio: { ID:'', Cliente:'', Situacao: S.listas.situacoes[0], Tipo:'Venda', Vendedor: seesAll() ? '' : S.user.vendedor }, contatos: [] };
       startDraft(); renderPanel(); return;
     }
     run('api_getNegocio', S.token, id).then(function(r){ if (S.sel !== id) return; S.panelData = r; startDraft(); renderPanel(); })
@@ -798,7 +830,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
         '<div class="sec">Dados do negócio</div><div class="eg">' +
           fld('Cliente', 'Cliente *', inp('Cliente'), true) +
           fld('Cidade', 'Cidade', inp('Cidade')) +
-          fld('Vendedor', 'Vendedor *', sel('Vendedor', L.vendedores, 'Selecione', !isAdmin())) +
+          fld('Vendedor', 'Vendedor *', sel('Vendedor', L.vendedores, 'Selecione', !seesAll())) +
           fld('Fabricante', 'Fabricante', sel('Fabricante', L.fabricantes, 'Selecione')) +
           fld('Modelo', 'Modelo', '<select id="pf_Modelo" data-f="Modelo"></select>') +
           fld('Tipo', 'Tipo', sel('Tipo', L.tipos, 'Selecione')) +
@@ -930,7 +962,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
           '<section class="nm-dados"><div class="nm-cont-h"><span class="dados-t">Dados do negócio</span></div><div class="eg">' +
             fld('Cliente', 'Cliente *', inp('Cliente'), true) +
             fld('Cidade', 'Cidade', inp('Cidade')) +
-            fld('Vendedor', 'Vendedor *', sel('Vendedor', L.vendedores, 'Selecione', !isAdmin())) +
+            fld('Vendedor', 'Vendedor *', sel('Vendedor', L.vendedores, 'Selecione', !seesAll())) +
             fld('Fabricante', 'Fabricante', sel('Fabricante', L.fabricantes, 'Selecione')) +
             fld('Modelo', 'Modelo', '<select id="pf_Modelo" data-f="Modelo"></select>') +
             fld('Tipo', 'Tipo', sel('Tipo', L.tipos, 'Selecione')) +
@@ -1145,7 +1177,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
       '<section class="nm-dados"><div class="nm-cont-h"><span class="dados-t">Dados do negócio</span></div><div class="eg">' +
         fld('Cliente', 'Cliente *', inp('Cliente'), true) +
         fld('Cidade', 'Cidade', inp('Cidade')) +
-        fld('Vendedor', 'Vendedor *', sel('Vendedor', L.vendedores, 'Selecione', !isAdmin())) +
+        fld('Vendedor', 'Vendedor *', sel('Vendedor', L.vendedores, 'Selecione', !seesAll())) +
         fld('Fabricante', 'Fabricante', sel('Fabricante', L.fabricantes, 'Selecione')) +
         fld('Modelo', 'Modelo', '<select id="pf_Modelo" data-f="Modelo"></select>') +
         fld('Tipo', 'Tipo', sel('Tipo', L.tipos, 'Selecione')) +
@@ -1236,6 +1268,154 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
       if (S.draft.Modelo && mods.indexOf(String(S.draft.Modelo)) === -1) mods.unshift(String(S.draft.Modelo));
       $('pf_Modelo').innerHTML = options(mods, S.draft.Modelo, 'Selecione');
     }
+  }
+
+  // ------------------------------------------------------------ controle de acesso: tempo ativo por tela
+  var TRACK = { id: null, starting: false, view: null, acc: {}, last: Date.now(), lastAct: Date.now() };
+  var TELAS = { painel:'Painel', negocios:'Negócios', maquinas:'Máquinas', usuarios:'Usuários', acessos:'Acessos', detalhe:'Negócios' };
+  function curTela(){
+    if (!S.user || $('appView').classList.contains('hidden')) return null;
+    if (currentView === 'negocios' && $('negOv') && !$('negOv').classList.contains('hidden')) return 'Negócio (janela)';
+    return TELAS[currentView] || currentView;
+  }
+  function trackTick(){
+    var now = Date.now();
+    if (TRACK.view && document.visibilityState === 'visible' && now - TRACK.lastAct < 5 * 60000) {
+      TRACK.acc[TRACK.view] = (TRACK.acc[TRACK.view] || 0) + Math.min(60, (now - TRACK.last) / 1000);
+    }
+    TRACK.last = now; TRACK.view = curTela();
+  }
+  function trackTake(){
+    trackTick();
+    var out = {}, any = false;
+    Object.keys(TRACK.acc).forEach(function(k){ var s = Math.round(TRACK.acc[k]); if (s > 0) { out[k] = s; any = true; } });
+    TRACK.acc = {};
+    return any ? out : null;
+  }
+  function trackFlush(){
+    if (!TRACK.id || !S.token || DEMO) return;
+    var t = trackTake(); if (!t) return;
+    callApi('api_ping', [S.token, TRACK.id, t, false, '']).catch(function(){});
+  }
+  function deviceName(){
+    var u = navigator.userAgent;
+    var b = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Chrome\//.test(u) ? 'Chrome' : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'Navegador';
+    var o = /Windows/.test(u) ? 'Windows' : /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iOS' : /Mac OS/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : '';
+    return b + (o ? ' · ' + o : '') + (/Mobi/.test(u) ? ' (celular)' : '');
+  }
+  function trackStart(){
+    if (DEMO || TRACK.id || TRACK.starting || !S.token) return;
+    TRACK.starting = true; TRACK.last = Date.now(); TRACK.lastAct = Date.now(); TRACK.acc = {}; TRACK.view = curTela();
+    callApi('api_acessoIniciar', [S.token, { dispositivo: deviceName() }])
+      .then(function(id){ TRACK.id = id; }, function(){})
+      .then(function(){ TRACK.starting = false; });
+  }
+  ['mousemove','keydown','click','scroll','touchstart','wheel'].forEach(function(ev){
+    document.addEventListener(ev, function(){ TRACK.lastAct = Date.now(); }, { passive: true, capture: true });
+  });
+  document.addEventListener('visibilitychange', function(){ trackTick(); if (document.visibilityState === 'hidden') trackFlush(); });
+  setInterval(trackTick, 5000);
+  setInterval(trackFlush, 60000);
+  window.addEventListener('pagehide', function(){
+    if (!TRACK.id || !S.token || DEMO) return;
+    var body = JSON.stringify({ fn: 'api_ping', args: [S.token, TRACK.id, trackTake() || {}, true, 'fechou a aba / navegador'] });
+    try { navigator.sendBeacon(API_URL, new Blob([body], { type: 'text/plain;charset=utf-8' })); } catch (e) {}
+    TRACK.id = null;
+  });
+
+  // ------------------------------------------------------------ tela Acessos (somente Admin)
+  var TELA_COR = { 'Negócios':'#2b6cb0', 'Negócio (janela)':'#2e9b52', 'Painel':'#e0a800', 'Máquinas':'#8a63d2', 'Usuários':'#d92d20', 'Acessos':'#667085' };
+  function fmtDur(s){
+    s = Math.round(Number(s) || 0);
+    if (s < 60) return s + 's';
+    if (s < 3600) return Math.round(s / 60) + ' min';
+    var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+    return h + 'h' + (m ? ' ' + (m < 10 ? '0' : '') + m + 'min' : '');
+  }
+  function isoToDate(s){ var m = String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/); return m ? new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +(m[6]||0)) : null; }
+  function telaBar(telas){
+    var keys = Object.keys(telas || {}).filter(function(k){ return telas[k] > 0; }).sort(function(a, b){ return telas[b] - telas[a]; });
+    var tot = keys.reduce(function(t, k){ return t + telas[k]; }, 0);
+    if (!tot) return '<span class="sub">—</span>';
+    return '<div class="tbar">' + keys.map(function(k){ return '<span style="flex:'+telas[k]+';background:'+(TELA_COR[k]||'#98a2b3')+'" title="'+esc(k)+': '+fmtDur(telas[k])+'"></span>'; }).join('') + '</div>' +
+      '<div class="tleg">' + keys.map(function(k){ return '<span><b style="background:'+(TELA_COR[k]||'#98a2b3')+'"></b>'+esc(k)+' '+fmtDur(telas[k])+'</span>'; }).join('') + '</div>';
+  }
+
+  function renderAcessos(){
+    if (!isAdmin()) { go('negocios'); return; }
+    S.acDias = S.acDias || 7; S.acUser = S.acUser || '';
+    $('main').innerHTML =
+      '<div class="neg-head"><h1>Acessos</h1>' +
+        '<select id="acDias">' + [[1,'Hoje'],[7,'Últimos 7 dias'],[30,'Últimos 30 dias'],[90,'Últimos 90 dias']].map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===S.acDias?' selected':'')+'>'+o[1]+'</option>'; }).join('') + '</select>' +
+        '<select id="acUser"><option value="">Todos os usuários</option></select>' +
+        '<button class="btn small" id="acReload">Atualizar</button>' +
+        '<span class="help" title="Tempo ativo = tempo com a tela aberta e em uso (pausa após 5 min sem mexer). Visível só para o perfil Admin.">?</span>' +
+      '</div>' +
+      '<div class="kpi-strip" id="acKpis" style="grid-template-columns:repeat(6,minmax(130px,1fr))"></div>' +
+      '<div class="card" style="padding:0;margin-bottom:8px"><div class="ac-h">Por usuário</div><div class="ac-users"><table class="ptab"><thead><tr><th>Usuário</th><th>Perfil</th><th class="pc">Acessos</th><th>Tempo ativo</th><th>Média/acesso</th><th>Último acesso</th><th style="width:38%">Tempo por tela</th></tr></thead><tbody id="acUsers"><tr><td colspan="7" class="empty">Carregando…</td></tr></tbody></table></div></div>' +
+      '<div class="card fill" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Entrada</th><th>Saída</th><th>Duração</th><th>Tempo ativo</th><th>Como saiu</th><th style="width:30%">Telas</th><th>Dispositivo</th></tr></thead><tbody id="acList"></tbody></table></div></div>';
+    var data = null;
+    function load(){
+      $('acUsers').innerHTML = '<tr><td colspan="7" class="empty">Carregando…</td></tr>';
+      return run('api_listAcessos', S.token, S.acDias).then(function(r){ data = r; fillUsers(); draw(); })
+        .catch(function(e){ $('acUsers').innerHTML = '<tr><td colspan="7"><div class="msg err">'+esc(e.message)+'</div></td></tr>'; });
+    }
+    function fillUsers(){
+      var seen = {}, opts = [];
+      data.acessos.forEach(function(a){ if (a.email && !seen[a.email]) { seen[a.email] = 1; opts.push([a.email, a.nome || a.email]); } });
+      opts.sort(function(a, b){ return a[1].localeCompare(b[1]); });
+      $('acUser').innerHTML = '<option value="">Todos os usuários</option>' + opts.map(function(o){ return '<option value="'+esc(o[0])+'"'+(o[0]===S.acUser?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('');
+    }
+    function draw(){
+      var agora = isoToDate(data.agora) || new Date();
+      var all = data.acessos.filter(function(a){ return !S.acUser || a.email === S.acUser; });
+      var falhas = all.filter(function(a){ return /^login recusado/.test(a.saida); });
+      var ac = all.filter(function(a){ return !/^login recusado/.test(a.saida); });
+      ac.forEach(function(a){
+        var ini = isoToDate(a.inicio), ult = isoToDate(a.ultima), fim = isoToDate(a.fim);
+        a._online = !fim && ult && (agora - ult) < 3 * 60000;
+        a._fim = fim || ult;
+        a._dur = ini && a._fim ? Math.max(0, (a._fim - ini) / 1000) : 0;
+        a._como = a._online ? 'online agora' : fim ? a.saida : 'sem aviso de saída';
+      });
+      var users = {}, tot = 0;
+      ac.forEach(function(a){
+        var u = users[a.email] = users[a.email] || { nome: a.nome || a.email, perfil: a.perfil, n: 0, ativo: 0, ultimo: '', telas: {}, online: false };
+        u.n++; u.ativo += a.ativo; tot += a.ativo; if (a.inicio > u.ultimo) u.ultimo = a.inicio; if (a._online) u.online = true;
+        Object.keys(a.telas || {}).forEach(function(k){ u.telas[k] = (u.telas[k] || 0) + a.telas[k]; });
+      });
+      var ukeys = Object.keys(users).sort(function(a, b){ return users[b].ativo - users[a].ativo; });
+      var online = ac.filter(function(a){ return a._online; });
+      var onlineUsers = {}; online.forEach(function(a){ onlineUsers[a.email] = 1; });
+      var cards = [
+        ['Acessos no período', String(ac.length), ukeys.length + ' usuário(s)'],
+        ['Online agora', String(Object.keys(onlineUsers).length), 'ativos nos últimos 3 min'],
+        ['Tempo ativo total', fmtDur(tot), 'soma de todos'],
+        ['Média por acesso', ac.length ? fmtDur(tot / ac.length) : '—', 'tempo ativo'],
+        ['Tela mais usada', (function(){ var t = {}; ac.forEach(function(a){ Object.keys(a.telas||{}).forEach(function(k){ t[k] = (t[k]||0) + a.telas[k]; }); }); var k = Object.keys(t).sort(function(a,b){ return t[b]-t[a]; })[0]; return k ? esc(k) : '—'; })(), 'no período'],
+        ['Logins recusados', String(falhas.length), falhas.length ? 'veja na lista abaixo' : 'nenhum', falhas.length > 0]
+      ];
+      $('acKpis').innerHTML = cards.map(function(c){ return '<div class="kpi-s'+(c[3] ? ' warn' : '')+'"><div class="l">'+c[0]+'</div><div class="v">'+c[1]+'</div><div class="d">'+c[2]+'</div></div>'; }).join('');
+      $('acUsers').innerHTML = ukeys.length ? ukeys.map(function(k){
+        var u = users[k];
+        return '<tr data-email="'+esc(k)+'" style="cursor:pointer"'+(S.acUser === k ? ' class="on"' : '')+'><td class="pv">'+(u.online ? '<span class="dot-on" title="online agora"></span>' : '')+esc(u.nome)+'<div class="sub">'+esc(k)+'</div></td>' +
+          '<td>'+esc(u.perfil)+'</td><td class="pc">'+u.n+'</td><td><b>'+fmtDur(u.ativo)+'</b></td><td>'+fmtDur(u.ativo / u.n)+'</td><td>'+dateBR(u.ultimo)+'</td><td>'+telaBar(u.telas)+'</td></tr>';
+      }).join('') : '<tr><td colspan="7" class="empty">Nenhum acesso no período.</td></tr>';
+      var lista = ac.concat(falhas).sort(function(a, b){ return String(b.inicio).localeCompare(String(a.inicio)); });
+      $('acList').innerHTML = lista.length ? lista.map(function(a){
+        var falha = /^login recusado/.test(a.saida);
+        var como = falha ? '<span class="badge s-fechada">'+esc(a.saida)+'</span>' : a._online ? '<span class="badge s-negociacao">online agora</span>' :
+          a.fim ? esc(a.saida) : '<span class="sub" title="A aba foi fechada sem aviso ou a sessão expirou. Considerada a última atividade.">sem aviso de saída</span>';
+        return '<tr style="cursor:default"><td><b>'+esc(a.nome || a.email)+'</b><div class="sub">'+esc(a.email)+(a.perfil ? ' · '+esc(a.perfil) : '')+'</div></td>' +
+          '<td class="nw">'+dateBR(a.inicio)+'</td><td class="nw">'+(falha ? '—' : a._online ? '—' : dateBR(a.fim || a.ultima))+'</td>' +
+          '<td>'+(falha ? '—' : fmtDur(a._dur))+'</td><td>'+(falha ? '—' : '<b>'+fmtDur(a.ativo)+'</b>')+'</td><td>'+como+'</td><td>'+(falha ? '' : telaBar(a.telas))+'</td><td class="sub">'+esc(a.dispositivo||'')+'</td></tr>';
+      }).join('') : '<tr><td colspan="8" class="empty">Nenhum acesso no período.</td></tr>';
+    }
+    $('acDias').addEventListener('change', function(){ S.acDias = Number($('acDias').value); load(); });
+    $('acUser').addEventListener('change', function(){ S.acUser = $('acUser').value; if (data) draw(); });
+    $('acReload').addEventListener('click', load);
+    $('acUsers').addEventListener('click', function(ev){ var tr = ev.target.closest('tr[data-email]'); if (!tr) return; var e = tr.getAttribute('data-email'); S.acUser = (S.acUser === e) ? '' : e; $('acUser').value = S.acUser; draw(); });
+    load();
   }
 
   function markChanges(){
@@ -1368,13 +1548,13 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
   // ------------------------------------------------------------ formulário de negócio
   function openNegocioForm(n){
     var L = S.listas, isNew = !n;
-    n = n || { Situacao: L.situacoes[0], Tipo: 'Venda', Vendedor: isAdmin() ? '' : S.user.vendedor };
+    n = n || { Situacao: L.situacoes[0], Tipo: 'Venda', Vendedor: seesAll() ? '' : S.user.vendedor };
     openModal(
       '<h2>'+(isNew ? 'Novo negócio' : 'Editar negócio · '+esc(n.ID))+'</h2><div id="nMsg"></div>' +
       '<div class="form">' +
         '<div class="full"><label for="nCliente">Cliente *</label><input id="nCliente" value="'+esc(n.Cliente||'')+'"></div>' +
         '<div><label for="nCidade">Cidade</label><input id="nCidade" value="'+esc(n.Cidade||'')+'"></div>' +
-        '<div><label for="nVend">Vendedor *</label><select id="nVend"'+(isAdmin()?'':' disabled')+'>'+options(L.vendedores, n.Vendedor, 'Selecione')+'</select></div>' +
+        '<div><label for="nVend">Vendedor *</label><select id="nVend"'+(seesAll()?'':' disabled')+'>'+options(L.vendedores, n.Vendedor, 'Selecione')+'</select></div>' +
         '<div><label for="nFab">Fabricante</label><select id="nFab">'+options(L.fabricantes, n.Fabricante, 'Selecione')+'</select></div>' +
         '<div><label for="nMod">Modelo</label><select id="nMod"></select></div>' +
         '<div><label for="nTipo">Tipo</label><select id="nTipo">'+options(L.tipos, n.Tipo, 'Selecione')+'</select></div>' +
@@ -1427,12 +1607,12 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
       '<div class="form">' +
         '<div class="full"><label for="uEmail">E-mail *</label><input id="uEmail" type="email" value="'+esc(u.email||'')+'"'+(isNew?'':' disabled')+'></div>' +
         '<div class="full"><label for="uNome">Nome</label><input id="uNome" value="'+esc(u.nome||'')+'"></div>' +
-        '<div><label for="uPerfil">Perfil</label><select id="uPerfil">'+options(['Vendedor','Admin'], u.perfil)+'</select></div>' +
-        '<div><label for="uVend">Vendedor (para perfil Vendedor)</label><select id="uVend">'+options(S.listas.vendedores, u.vendedor, '—')+'</select></div>' +
+        '<div><label for="uPerfil">Perfil</label><select id="uPerfil">'+options(['Vendedor','Gerente','Diretor','Admin'], u.perfil)+'</select></div>' +
+        '<div><label for="uVend">Vendedor vinculado (obrigatório no perfil Vendedor)</label><select id="uVend">'+options(S.listas.vendedores, u.vendedor, '—')+'</select></div>' +
         '<div><label for="uAtivo">Acesso</label><select id="uAtivo"><option value="1"'+(u.ativo?' selected':'')+'>Ativo</option><option value="0"'+(u.ativo?'':' selected')+'>Bloqueado</option></select></div>' +
         '<div><label for="uSenha">'+(isNew ? 'Senha provisória *' : 'Nova senha (deixe vazio para manter)')+'</label><input id="uSenha" type="text" autocomplete="off" placeholder="mínimo 8 caracteres"></div>' +
       '</div>' +
-      '<p style="color:var(--muted);font-size:13px;margin:12px 0 0">Passe a senha provisória para a pessoa. Ela pode trocar depois no botão “Senha”.</p>' +
+      '<p style="color:var(--muted);font-size:13px;margin:12px 0 0;line-height:1.5"><b>Admin</b>: tudo, inclusive Usuários, Máquinas e Acessos. <b>Diretor</b> e <b>Gerente</b>: veem e editam todos os negócios e o desempenho de todos os vendedores. <b>Vendedor</b>: só os próprios negócios.<br>Passe a senha provisória para a pessoa. Ela pode trocar depois no botão “Senha”.</p>' +
       '<div class="actions"><button class="btn" id="uCancel">Cancelar</button><button class="btn primary" id="uSave">Salvar</button></div>'
     );
     $('uCancel').addEventListener('click', closeModal);
