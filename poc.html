@@ -57,6 +57,7 @@ td .sub{color:var(--muted);font-size:12px;margin-top:2px}
 .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--gray-bg);color:var(--gray)}
 .s-fechada{background:var(--red-bg);color:var(--red)}
 .s-negociacao{background:var(--green-bg);color:var(--green)}
+.s-faturada{background:#efe7fb;color:#5b2a9e}
 .s-proposta{background:var(--yellow-bg);color:var(--yellow)}
 .sit-box{padding:10px 14px;border-radius:8px;font-weight:600}
 .detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
@@ -123,6 +124,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .pill:hover{border-color:#b8c2d0}
 .pill.on{border-color:transparent;background:var(--gray-bg);color:var(--gray);box-shadow:inset 0 0 0 2px #98a2b3}
 .pill.on.s-fechada{background:var(--red-bg);color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
+.pill.on.s-faturada{background:#efe7fb;color:#5b2a9e;box-shadow:inset 0 0 0 2px #7a3fd1}
 .pill.on.s-negociacao{background:var(--green-bg);color:var(--green);box-shadow:inset 0 0 0 2px var(--green)}
 .pill.on.s-proposta{background:var(--yellow-bg);color:var(--yellow);box-shadow:inset 0 0 0 2px #d49b00}
 .ph{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
@@ -154,7 +156,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .neg-head select{flex:0 1 auto;max-width:190px}
 .neg-head .btn{height:34px}
 .help{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);cursor:help;background:#fff}
-.kpi-strip{grid-template-columns:repeat(12,minmax(100px,1fr));gap:8px;overflow-x:auto;margin-bottom:6px;padding-bottom:2px}
+.kpi-strip{grid-template-columns:repeat(13,minmax(96px,1fr));gap:8px;overflow-x:auto;margin-bottom:6px;padding-bottom:2px}
 .kpi-s{padding:7px 10px;min-width:0}
 .kpi-s .l,.kpi-s .d{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi-s .v{font-size:16px;margin-top:2px}
@@ -313,7 +315,11 @@ td.nw{white-space:nowrap}
 
   // ------------------------------------------------------------ estado
   var S = { token: null, user: null, listas: null, negocios: [], ultimos: {}, filtros: { q:'', vendedor:'', fabricante:'', situacao:'' } };
-  var FECHADAS = ['VENDA FECHADA','PERDIDA','SUSPENSA'];
+  // GANHAS: venda fechada (a faturar) e faturada. 'VENDA FECHADA' = nome antigo de 'FECHADA', aceito por compatibilidade.
+  var GANHAS = ['FECHADA','VENDA FECHADA','FATURADA'];
+  var FECHADAS = GANHAS.concat(['PERDIDA','SUSPENSA']);
+  function isGanha(n){ return GANHAS.indexOf(String(n.Situacao||'').toUpperCase()) !== -1; }
+  function isFaturada(n){ return String(n.Situacao||'').toUpperCase() === 'FATURADA'; }
 
   try { S.token = localStorage.getItem('nrs_token'); } catch (e) {}
 
@@ -323,7 +329,7 @@ td.nw{white-space:nowrap}
   var BRL = new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL', maximumFractionDigits:0 });
   function money(v){ var n = Number(v); return (v === '' || v == null || isNaN(n)) ? '—' : BRL.format(n); }
   function dateBR(iso){ if(!iso) return '—'; var m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/); if(!m) return esc(iso); return m[3]+'/'+m[2]+'/'+m[1] + (m[4] ? ' '+m[4]+':'+m[5] : ''); }
-  function sitClass(s){ s = String(s||'').toUpperCase(); if (s === 'VENDA FECHADA') return 's-fechada'; if (s === 'NEGOCIAÇÃO') return 's-negociacao'; if (s === 'PROPOSTA ENVIADA') return 's-proposta'; return ''; }
+  function sitClass(s){ s = String(s||'').toUpperCase(); if (s === 'FECHADA' || s === 'VENDA FECHADA') return 's-fechada'; if (s === 'FATURADA') return 's-faturada'; if (s === 'NEGOCIAÇÃO') return 's-negociacao'; if (s === 'PROPOSTA ENVIADA') return 's-proposta'; return ''; }
   function badge(s){ return '<span class="badge '+sitClass(s)+'">'+esc(s||'—')+'</span>'; }
   function nowLocal(){ var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
   function options(list, sel, blank){ var h = blank !== undefined ? '<option value="">'+esc(blank)+'</option>' : ''; list.forEach(function(v){ h += '<option'+(String(v)===String(sel)?' selected':'')+'>'+esc(v)+'</option>'; }); return h; }
@@ -344,8 +350,8 @@ td.nw{white-space:nowrap}
     function iso(d){ var x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString(); }
     var vend = ['Ana','Bruno','Carla','Diego'];
     var fab = { 'MARGUI':['UAM 20-40','UAM 40-60'], 'MULLER':['MR406'], 'AVANT':['M423','M528','M635','M745','Acessório'], 'WACKER NEUSON':['ET35','EZ17','EZ36','ET75'] };
-    var sits = ['PROSPECÇÃO','INTENÇÃO DE COMPRA','PROPOSTA ENVIADA','NEGOCIAÇÃO','VENDA FECHADA','SUSPENSA','PERDIDA'];
-    var peso = [3,5,4,6,4,1,1], sitBag = []; peso.forEach(function(p,i){ for (var k=0;k<p;k++) sitBag.push(sits[i]); });
+    var sits = ['PROSPECÇÃO','INTENÇÃO DE COMPRA','PROPOSTA ENVIADA','NEGOCIAÇÃO','FECHADA','FATURADA','SUSPENSA','PERDIDA'];
+    var peso = [3,5,4,6,3,2,1,1], sitBag = []; peso.forEach(function(p,i){ for (var k=0;k<p;k++) sitBag.push(sits[i]); });
     var pref = ['Construtora','Terraplenagem','Agro','Transportes','Pavimentadora','Prefeitura Demo de','Cooperativa'];
     var nomes = ['Alfa','Beta','Delta','Ômega','Pampa','Horizonte','Serra Azul','Vale Verde','Planalto','Aurora','Litoral','Coxilha'];
     var cid = ['Cidade A','Cidade B','Cidade C','Cidade D','Cidade E','Cidade F'];
@@ -539,7 +545,7 @@ td.nw{white-space:nowrap}
   function renderPainel(){
     var ns = S.negocios;
     var abertos = ns.filter(function(n){ return FECHADAS.indexOf(String(n.Situacao).toUpperCase()) === -1; });
-    var fechados = ns.filter(function(n){ return String(n.Situacao).toUpperCase() === 'VENDA FECHADA'; });
+    var fechados = ns.filter(isGanha), faturados = ns.filter(isFaturada);
     function sum(a){ return a.reduce(function(t,n){ return t + (Number(n.Valor)||0); }, 0); }
     var mes = new Date().toISOString().slice(0,7);
     var noMes = abertos.filter(function(n){ return String(n.PrevisaoFechamento).slice(0,7) === mes; });
@@ -552,7 +558,7 @@ td.nw{white-space:nowrap}
       var max = Math.max.apply(null, keys.map(function(k){ return g[k].v; }).concat([1]));
       return keys.map(function(k){
         var cls = groupKey === 'Situacao' ? sitClass(k) : '';
-        var color = cls === 's-fechada' ? 'var(--red)' : cls === 's-negociacao' ? 'var(--green)' : cls === 's-proposta' ? '#d49b00' : 'var(--brand-2)';
+        var color = cls === 's-fechada' ? 'var(--red)' : cls === 's-faturada' ? '#7a3fd1' : cls === 's-negociacao' ? 'var(--green)' : cls === 's-proposta' ? '#d49b00' : 'var(--brand-2)';
         return '<div class="bar-row"><div>'+esc(k)+' <span style="color:var(--muted)">('+g[k].q+')</span></div><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(g[k].v/max*100)+'%;background:'+color+'"></div></div><div class="num">'+money(g[k].v)+'</div></div>';
       }).join('');
     }
@@ -561,7 +567,8 @@ td.nw{white-space:nowrap}
       '<h1>Painel</h1>' +
       '<div class="grid kpis">' +
         kpi('Em aberto', money(sum(abertos)), abertos.length + ' negócios') +
-        kpi('Vendas fechadas', money(sum(fechados)), fechados.length + ' negócios') +
+        kpi('Vendas fechadas', money(sum(fechados)), fechados.length + ' negócios (inclui faturadas)') +
+        kpi('Faturadas', money(sum(faturados)), faturados.length + ' negócios · a faturar ' + money(sum(fechados) - sum(faturados))) +
         kpi('Previstos para este mês', money(sum(noMes)), noMes.length + ' negócios') +
         kpi('Total na carteira', money(sum(ns)), ns.length + ' negócios') +
       '</div>' +
@@ -638,7 +645,7 @@ td.nw{white-space:nowrap}
   function sumV(a){ return a.reduce(function(t,n){ return t + (Number(n.Valor)||0); }, 0); }
   function sitColor(s){
     var c = sitClass(s);
-    if (c === 's-fechada') return '#d92d20'; if (c === 's-negociacao') return '#2e9b52'; if (c === 's-proposta') return '#e0a800';
+    if (c === 's-fechada') return '#d92d20'; if (c === 's-faturada') return '#7a3fd1'; if (c === 's-negociacao') return '#2e9b52'; if (c === 's-proposta') return '#e0a800';
     return ({ 'PROSPECÇÃO':'#b8c0cc', 'INTENÇÃO DE COMPRA':'#6b93d6', 'SUSPENSA':'#d6d9de', 'PERDIDA':'#667085' })[String(s).toUpperCase()] || '#b8c0cc';
   }
 
@@ -646,7 +653,8 @@ td.nw{white-space:nowrap}
     aberto: isOpen,
     neg: function(n){ return sitU(n) === 'NEGOCIAÇÃO'; },
     prop: function(n){ return sitU(n) === 'PROPOSTA ENVIADA'; },
-    fech: function(n){ return sitU(n) === 'VENDA FECHADA'; },
+    fech: isGanha,
+    fat: isFaturada,
     prox30: function(n){ var d = parseISO(n.PrevisaoFechamento); return isOpen(n) && d && d >= today() && (d - today()) <= 30 * DAY; },
     atraso: function(n){ var d = parseISO(n.PrevisaoFechamento); return isOpen(n) && d && d < today(); },
     semcont: function(n){ if (!isOpen(n)) return false; var x = lastContactDays(n); return x === null || x > 15; },
@@ -655,7 +663,7 @@ td.nw{white-space:nowrap}
     retatraso: function(n){ var d = retornoDate(n); return isOpen(n) && d && d < today(); }
   };
   function retornoDate(n){ var u = S.ultimos[n.ID]; return u && u.retorno ? parseISO(u.retorno) : null; }
-  var KPI_LABEL = { aberto:'Pipeline em aberto', neg:'Em negociação', prop:'Propostas enviadas', fech:'Vendas fechadas', prox30:'Fecham em 30 dias', atraso:'Previsão vencida', semcont:'Sem contato há 15+ dias', incomp:'Cadastro incompleto', rethoje:'Retornos para hoje', retatraso:'Retornos atrasados' };
+  var KPI_LABEL = { aberto:'Pipeline em aberto', neg:'Em negociação', prop:'Propostas enviadas', fech:'Vendas fechadas (inclui faturadas)', fat:'Faturadas', prox30:'Fecham em 30 dias', atraso:'Previsão vencida', semcont:'Sem contato há 15+ dias', incomp:'Cadastro incompleto', rethoje:'Retornos para hoje', retatraso:'Retornos atrasados' };
 
   var COLS = [
     { k:'Cliente', label:'Cliente' },
@@ -795,7 +803,10 @@ td.nw{white-space:nowrap}
     });
     var titulo = 'Negócios RS — ' + rows.length + ' negócio(s) · total ' + money(sumV(rows)) + ' · exportado em ' + quando + ((S.user && S.user.nome) ? ' por ' + S.user.nome : '');
     var sub = 'Filtros: ' + (filt.length ? filt.join(' · ') : 'nenhum (lista completa)');
-    var blob = xlsxBlob('Negócios', H, data, [titulo, sub]);
+    var gan = rows.filter(isGanha), fat = rows.filter(isFaturada), perd = rows.filter(function(n){ return !isOpen(n) && !isGanha(n); }), ab = rows.filter(isOpen);
+    var resumo = 'Resumo: em aberto ' + money(sumV(ab)) + ' (' + ab.length + ') · fechadas a faturar ' + money(sumV(gan) - sumV(fat)) + ' (' + (gan.length - fat.length) + ')' +
+      ' · faturadas ' + money(sumV(fat)) + ' (' + fat.length + ') · perdidas/suspensas ' + money(sumV(perd)) + ' (' + perd.length + ')';
+    var blob = xlsxBlob('Negócios', H, data, [titulo, sub, resumo]);
     var nome = 'Negocios_RS_' + agora.getFullYear() + '-' + p2(agora.getMonth() + 1) + '-' + p2(agora.getDate()) + '_' + p2(agora.getHours()) + p2(agora.getMinutes()) + '.xlsx';
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
     document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -902,7 +913,7 @@ td.nw{white-space:nowrap}
   }
 
   function renderKpis(rows){
-    var ab = rows.filter(isOpen), ng = rows.filter(KPI_FILTERS.neg), pr = rows.filter(KPI_FILTERS.prop), fe = rows.filter(KPI_FILTERS.fech);
+    var ab = rows.filter(isOpen), ng = rows.filter(KPI_FILTERS.neg), pr = rows.filter(KPI_FILTERS.prop), fe = rows.filter(KPI_FILTERS.fech), ft = rows.filter(KPI_FILTERS.fat);
     var perd = rows.filter(function(n){ return sitU(n) === 'PERDIDA' || sitU(n) === 'SUSPENSA'; });
     var conv = (fe.length + perd.length) ? Math.round(fe.length / (fe.length + perd.length) * 100) + '%' : '—';
     var comValor = rows.filter(function(n){ return Number(n.Valor) > 0; });
@@ -913,7 +924,8 @@ td.nw{white-space:nowrap}
       ['aberto', 'Pipeline em aberto', money(sumV(ab)), nq(ab.length), '#2b6cb0'],
       ['neg', 'Em negociação', money(sumV(ng)), nq(ng.length), '#2e9b52'],
       ['prop', 'Propostas enviadas', money(sumV(pr)), nq(pr.length), '#e0a800'],
-      ['fech', 'Vendas fechadas', money(sumV(fe)), fe.length + ' · conversão ' + conv, '#d92d20'],
+      ['fech', 'Vendas fechadas', money(sumV(fe)), fe.length + ' · conversão ' + conv + ' · inclui faturadas', '#d92d20'],
+      ['fat', 'Faturadas', money(sumV(ft)), ft.length + ' de ' + fe.length + ' · a faturar ' + money(sumV(fe) - sumV(ft)), '#7a3fd1'],
       ['', 'Ticket médio', comValor.length ? money(sumV(comValor) / comValor.length) : '—', comValor.length + ' com valor'],
       ['prox30', 'Fecham em 30 dias', money(sumV(p30)), nq(p30.length)],
       ['atraso', 'Previsão vencida', String(at.length), money(sumV(at)), '', at.length > 0],
@@ -1215,7 +1227,7 @@ td.nw{white-space:nowrap}
         '<td class="pv">'+(isTot ? 'Total' : esc(v))+'</td>' +
         '<td class="pb">'+(isTot ? '' : bar(s))+'<span class="pbv">'+money(s.total)+'</span></td>' +
         '<td class="money">'+money(sumV(s.ab))+'<div class="sub">'+s.ab.length+' em aberto</div></td>' +
-        '<td class="money">'+money(sumV(s.fe))+'<div class="sub">'+s.fe.length+' fechada(s)</div></td>' +
+        '<td class="money">'+money(sumV(s.fe))+'<div class="sub">'+s.fe.length+' venda(s) · '+s.fe.filter(isFaturada).length+' faturada(s)</div></td>' +
         '<td class="pc">'+(s.conv === null ? '—' : s.conv + '%')+'</td>' +
         '<td class="money">'+(s.ticket === null ? '—' : money(s.ticket))+'</td>' +
         '<td><div class="pmini"><i style="width:'+pct(s.cont30, s.ab.length)+'%"></i></div><div class="sub">'+s.cont30+' de '+s.ab.length+' ('+pct(s.cont30, s.ab.length)+'%)</div></td>' +
@@ -1224,7 +1236,7 @@ td.nw{white-space:nowrap}
       '</tr>';
     }
     box.innerHTML = '<div class="ptab-wrap"><table class="ptab"><thead><tr>' +
-      '<th>Vendedor</th><th>Carteira por situação</th><th class="money">Em aberto</th><th class="money">Fechado</th><th class="pc" title="Fechadas ÷ (fechadas + perdidas + suspensas)">Conversão</th><th class="money">Ticket médio</th><th title="Negócios em aberto com contato nos últimos 30 dias">Acompanhamento 30d</th><th class="pc" title="Em aberto sem contato há mais de 15 dias">Sem contato 15d+</th><th class="pc" title="Em aberto com previsão de fechamento vencida">Previsão vencida</th>' +
+      '<th>Vendedor</th><th>Carteira por situação</th><th class="money">Em aberto</th><th class="money">Fechado</th><th class="pc" title="(Fechadas + faturadas) ÷ (fechadas + faturadas + perdidas + suspensas)">Conversão</th><th class="money">Ticket médio</th><th title="Negócios em aberto com contato nos últimos 30 dias">Acompanhamento 30d</th><th class="pc" title="Em aberto sem contato há mais de 15 dias">Sem contato 15d+</th><th class="pc" title="Em aberto com previsão de fechamento vencida">Previsão vencida</th>' +
       '</tr></thead><tbody>' + vends.map(function(v){ return line(v, st[v]); }).join('') + (vends.length > 1 ? line('', tot, true) : '') + '</tbody></table></div>';
   }
 
