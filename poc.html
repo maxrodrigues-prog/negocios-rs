@@ -3,6 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Negócios RS</title>
 <style>
 :root{
@@ -180,7 +181,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .funnel-legend{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;font-size:11px;margin-bottom:8px;gap:4px 12px}
 .funnel-legend span{flex:none}
 .listcol .count{margin-top:6px;font-size:12px}
-@media (min-width:900px){
+@media (min-width:1200px) and (min-height:700px){
   main.wide{display:flex;flex-direction:column;overflow:hidden;padding:12px 16px 8px;max-width:none}
   main.wide > *{flex:none}
   main.wide .split{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
@@ -280,6 +281,47 @@ td.nw{white-space:nowrap}
 .r-soon{background:#e8f1fb;color:var(--brand)}
 .ret-px{max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* ---- tablet / iPad ---- */
+@media (max-width:1199px){
+  .kpi-strip,#acKpis{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;overflow:visible}
+  .funnel-legend{flex-wrap:wrap;white-space:normal;overflow:visible}
+  .neg-head input[type=search]{flex:1 1 calc(100% - 140px)}
+  .neg-head #btnXls{margin-left:auto}
+  .perf .ptab-wrap{-webkit-overflow-scrolling:touch}
+  #split th,#split td{padding-left:8px;padding-right:8px}
+  #split .ret-px{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media (max-width:1023px){
+  .topbar{flex-wrap:wrap;height:auto;padding:6px 16px;row-gap:2px}
+  .topbar nav{order:3;flex:1 1 100%;scrollbar-width:none;padding-bottom:4px}
+  .topbar nav::-webkit-scrollbar{display:none}
+  .userbox{margin-left:auto}
+  .neg-head select{max-width:170px}
+  .xl-l{display:none}
+}
+/* iPad em pé: esconde Equipamento e Último contato (equipamento aparece embaixo do cliente) */
+.only-md{display:none}
+@media (min-width:701px) and (max-width:1023px){
+  #split th:nth-child(3),#split td:nth-child(3),#split th:nth-child(8),#split td:nth-child(8){display:none}
+  #split .only-md{display:block}
+  #split .ret-px{max-width:110px}
+  #split td .rtag{display:table;margin:2px 0 0}
+  #split td .badge{white-space:normal;font-size:11px}
+  #split th{white-space:nowrap}
+}
+@media (max-height:820px){.nm-fix{max-height:30vh}}
+/* toque (iPad): alvos maiores e campos com 16px para o Safari não dar zoom ao tocar */
+@media (pointer:coarse){
+  input,select,textarea,.neg-head input,.neg-head select{font-size:16px}
+  .neg-head input,.neg-head select,.neg-head .btn{height:40px}
+  .btn.small{height:38px}
+  .sb-chip{height:36px;padding:0 12px;font-size:13.5px;-webkit-touch-callout:none}
+  .sb-act{font-size:14px;padding:8px 6px}
+  .pill{min-height:36px}
+  .topbar nav button{padding:10px 14px}
+  .userbox button{padding:9px 12px}
+  tbody tr[data-id] td{padding-top:12px;padding-bottom:12px}
+}
 @media (max-width:700px){
   .topbar{padding:0 12px;gap:8px}.userbox span{display:none}main{padding:14px}
   .bar-row{grid-template-columns:100px 1fr 90px}
@@ -352,6 +394,7 @@ td.nw{white-space:nowrap}
 
   // ------------------------------------------------------------ utilitários
   function $(id){ return document.getElementById(id); }
+  var TOQUE = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
   function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   var BRL = new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL', maximumFractionDigits:0 });
   function money(v){ var n = Number(v); return (v === '' || v == null || isNaN(n)) ? '—' : BRL.format(n); }
@@ -561,7 +604,7 @@ td.nw{white-space:nowrap}
   }
   // Na tela de negócios (desktop) a página não rola: o topo fica fixo e só a tabela/painel rolam.
   function fitMain(){
-    var m = $('main'), fixed = (currentView === 'negocios' || currentView === 'maquinas' || currentView === 'acessos') && window.innerWidth >= 900;
+    var m = $('main'), fixed = (currentView === 'negocios' || currentView === 'maquinas' || currentView === 'acessos') && window.matchMedia('(min-width:1200px) and (min-height:700px)').matches;
     document.body.classList.toggle('lock', fixed);
     if (!fixed) { m.style.height = ''; return; }
     window.scrollTo(0, 0);
@@ -745,7 +788,7 @@ td.nw{white-space:nowrap}
         '<select id="fFab">'+options(L.fabricantes, f.fabricante, 'Todos os fabricantes')+'</select>' +
         '<button class="btn small" id="fClear">Limpar</button>' +
         '<span class="help" title="Clique num indicador para filtrar · clique no cabeçalho da coluna para ordenar · ↑ ↓ navegam na lista · Ctrl+S salva">?</span>' +
-        '<button class="btn small" id="btnXls" style="margin-left:auto" title="Baixa a lista como está na tela (filtros, indicador e ordenação) em planilha .xlsx">⤓ Exportar para Excel</button>' +
+        '<button class="btn small" id="btnXls" style="margin-left:auto" title="Baixa a lista como está na tela (filtros, indicador e ordenação) em planilha .xlsx">⤓ <span class="xl-l">Exportar para </span>Excel</button>' +
         '<button class="btn primary" id="btnNovo">+ Novo negócio</button>' +
       '</div>' +
       '<div class="sit-block" id="fSits" role="group" aria-label="Situações"></div>' +
@@ -769,6 +812,7 @@ td.nw{white-space:nowrap}
       else if (act === 'nenhuma') f.sits = [];
       else if (act === 'padrao') f.sits = null;
       else if (sit) {
+        if (S.sbLong) { S.sbLong = false; return; }
         var sel = sitsSel().slice(), i = sel.indexOf(sit);
         if (ev.ctrlKey || ev.metaKey) sel = [sit];            // Ctrl+clique: só esta
         else if (i === -1) sel.push(sit); else sel.splice(i, 1);
@@ -776,6 +820,13 @@ td.nw{white-space:nowrap}
       }
       refreshList();
     });
+    var sbT = null;
+    $('fSits').addEventListener('pointerdown', function(ev){
+      var b = ev.target.closest('[data-sit]'); if (!b || ev.pointerType === 'mouse') return;
+      clearTimeout(sbT); sbT = setTimeout(function(){ S.sbLong = true; f.sits = [b.getAttribute('data-sit')]; refreshList(); }, 550);
+    });
+    ['pointerup','pointercancel','pointerleave'].forEach(function(t){ $('fSits').addEventListener(t, function(){ clearTimeout(sbT); }); });
+    $('fSits').addEventListener('contextmenu', function(ev){ if (ev.target.closest('[data-sit]')) ev.preventDefault(); });
     $('fClear').addEventListener('click', function(){ S.filtros = f = { q:'', vendedor:'', fabricante:'', sits:null }; S.kpi = ''; renderLista(); });
     $('btnNovo').addEventListener('click', function(){ selectRow('novo'); });
     $('btnXls').addEventListener('click', exportExcel);
@@ -808,7 +859,7 @@ td.nw{white-space:nowrap}
       var u = S.ultimos[n.ID], dias = lastContactDays(n), prev = parseISO(n.PrevisaoFechamento);
       var venc = prev && prev < hoje && isOpen(n);
       return '<tr data-id="'+esc(n.ID)+'"'+(S.sel === n.ID ? ' class="sel"' : '')+'>' +
-        '<td><b>'+esc(n.Cliente)+'</b><div class="sub">'+esc(n.Cidade||'')+'</div></td>' +
+        '<td><b>'+esc(n.Cliente)+'</b><div class="sub">'+esc(n.Cidade||'')+'</div><div class="sub only-md">'+esc(((n.Fabricante||'')+' '+(n.Modelo||'')).trim())+'</div></td>' +
         '<td class="hide-sm">'+esc(n.Vendedor)+'</td>' +
         '<td class="hide-sm">'+esc(((n.Fabricante||'')+' '+(n.Modelo||'')).trim() || '—')+'<div class="sub">'+esc(n.Tipo||'')+'</div></td>' +
         '<td>'+badge(n.Situacao)+'</td>' +
@@ -955,7 +1006,7 @@ td.nw{white-space:nowrap}
     baseRows(true).forEach(function(n){ var k = normSit(n.Situacao); cnt[k] = (cnt[k] || 0) + 1; });
     box.innerHTML = '<span class="sb-l">Situações</span>' + S.listas.situacoes.map(function(x){
       var on = sel.indexOf(x) !== -1;
-      return '<button type="button" class="sb-chip'+(on ? ' on' : '')+'" data-sit="'+esc(x)+'" aria-pressed="'+on+'" style="--c:'+sitColor(x)+'" title="Clique para marcar/desmarcar · Ctrl+clique mostra só esta">' +
+      return '<button type="button" class="sb-chip'+(on ? ' on' : '')+'" data-sit="'+esc(x)+'" aria-pressed="'+on+'" style="--c:'+sitColor(x)+'" title="Clique para marcar/desmarcar · Ctrl+clique (ou toque longo no iPad) mostra só esta">' +
         '<span class="ck">'+(on ? '✓' : '')+'</span>'+esc(x)+' <b>'+(cnt[normSit(x)] || 0)+'</b></button>';
     }).join('') +
     '<button type="button" class="sb-act" data-sb="todas">Todas</button>' +
@@ -1481,8 +1532,8 @@ td.nw{white-space:nowrap}
       });
       q.addEventListener('input', function(){ limit3(q); });
       $('panel').querySelector('.ctab').addEventListener('click', function(ev){ var c = ev.target.closest('.clamp'); if (c) c.classList.toggle('open'); });
-      q.focus();
-    } else { $('pf_Cliente').focus(); }
+      if (!TOQUE) q.focus();   // no iPad não abre o teclado nem rola a janela sozinho
+    } else if (!TOQUE) { $('pf_Cliente').focus(); }
 
     function fillModelos(){
       var fab = S.draft.Fabricante;
@@ -1946,7 +1997,7 @@ td.nw{white-space:nowrap}
   function openModal(html){
     $('modalRoot').innerHTML = '<div class="overlay" id="overlay"><div class="modal" role="dialog" aria-modal="true">'+html+'</div></div>';
     $('overlay').addEventListener('mousedown', function(ev){ if (ev.target.id === 'overlay') closeModal(); });
-    var first = $('modalRoot').querySelector('input:not([disabled]),select,textarea'); if (first) first.focus();
+    var first = $('modalRoot').querySelector('input:not([disabled]),select,textarea'); if (first && !TOQUE) first.focus();
   }
   function closeModal(){ $('modalRoot').innerHTML = ''; }
   document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') closeModal(); });
