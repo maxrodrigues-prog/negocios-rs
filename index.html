@@ -134,6 +134,11 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .sec{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px}
 .eg{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
 .eg .full{grid-column:1/-1}
+.fone-row{display:flex;gap:8px;align-items:center}.fone-row input{flex:1}
+a.wa-btn{display:inline-flex;align-items:center;gap:6px;background:#25d366;color:#fff;border-radius:8px;padding:8px 12px;font-weight:600;text-decoration:none;white-space:nowrap}
+a.wa-btn:hover{background:#1ebe5b}a.wa-btn.off{background:#c9d1d9;pointer-events:none}
+a.wa-link{color:#128c4b;text-decoration:none;font-weight:600}a.wa-link:hover{text-decoration:underline}
+.wa-ico{width:14px;height:14px;vertical-align:-2px;fill:currentColor}
 .eg input,.eg select,.eg textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
 .eg input:focus,.eg select:focus,.eg textarea:focus{outline:none;border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(43,108,176,.15)}
 .eg .chg{border-color:#d49b00;background:#fffbea}
@@ -387,7 +392,7 @@ td.nw{white-space:nowrap}
     var negs = [], conts = [], c = 0;
     for (var i = 1; i <= 42; i++) {
       var f = pick(Object.keys(fab)), d = new Date(); d.setDate(d.getDate() + Math.floor(rnd() * 160) - 45);
-      var n = { ID: 'N' + ('000' + i).slice(-4), Vendedor: pick(vend), Cliente: pick(pref) + ' ' + pick(nomes), Cidade: pick(cid), Fabricante: f, Modelo: pick(fab[f]),
+      var n = { ID: 'N' + ('000' + i).slice(-4), Vendedor: pick(vend), Cliente: pick(pref) + ' ' + pick(nomes), Telefone: rnd() < 0.7 ? '(51) 9' + (8000 + Math.floor(rnd()*1999)) + '-' + (1000 + Math.floor(rnd()*8999)) : '', Cidade: pick(cid), Fabricante: f, Modelo: pick(fab[f]),
         Tipo: rnd() < 0.08 ? '' : (rnd() < 0.85 ? 'Venda' : 'Locação'), Descricao: '', Situacao: pick(sitBag),
         PrevisaoFechamento: rnd() < 0.85 ? iso(d).slice(0,10) : '', Valor: rnd() < 0.9 ? Math.round(60 + rnd() * 900) * 1000 : '', Obs: '', CriadoPor: '', AtualizadoEm: '' };
       negs.push(n);
@@ -628,7 +633,7 @@ td.nw{white-space:nowrap}
     function bind(id, key){ var el = $(id); if (!el) return; el.addEventListener('input', function(){ f[key] = el.value; fill(); }); }
     bind('fQ','q'); bind('fVend','vendedor'); bind('fFab','fabricante'); bind('fSit','situacao');
     $('btnNovo').addEventListener('click', function(){ openNegocioForm(null); });
-    $('tbody').addEventListener('click', function(ev){ var tr = ev.target.closest('tr[data-id]'); if (tr) go('detalhe', tr.getAttribute('data-id')); });
+    $('tbody').addEventListener('click', function(ev){ if (ev.target.closest('a.wa-link')) return; var tr = ev.target.closest('tr[data-id]'); if (tr) go('detalhe', tr.getAttribute('data-id')); });
     fill();
 
     function fill(){
@@ -645,7 +650,7 @@ td.nw{white-space:nowrap}
       $('tbody').innerHTML = rows.length ? rows.map(function(n){
         var u = S.ultimos[n.ID];
         return '<tr data-id="'+esc(n.ID)+'">' +
-          '<td><b>'+esc(n.Cliente)+'</b><div class="sub">'+esc(n.Cidade||'')+'</div></td>' +
+          '<td><b>'+esc(n.Cliente)+'</b><div class="sub">'+esc(n.Cidade||'')+(n.Telefone ? (n.Cidade ? ' · ' : '')+waLink(n.Telefone) : '')+'</div></td>' +
           '<td class="hide-sm">'+esc(n.Vendedor)+'</td>' +
           '<td class="hide-sm">'+esc((n.Fabricante||'')+' '+(n.Modelo||''))+'<div class="sub">'+esc(n.Tipo||'')+'</div></td>' +
           '<td>'+badge(n.Situacao)+'</td>' +
@@ -665,7 +670,16 @@ td.nw{white-space:nowrap}
   S.sel = null; S.draft = null; S.orig = null; S.panelData = null; S.meio = 'WhatsApp';
 
   var DAY = 86400000;
-  var EDIT_FIELDS = ['Cliente','Cidade','Vendedor','Fabricante','Modelo','Tipo','Situacao','Valor','PrevisaoFechamento','Descricao','Obs'];
+  var EDIT_FIELDS = ['Cliente','Telefone','Cidade','Vendedor','Fabricante','Modelo','Tipo','Situacao','Valor','PrevisaoFechamento','Descricao','Obs'];
+  // WhatsApp: link wa.me a partir do telefone do cliente (aceita "(51) 99999-8888"; põe o 55 do Brasil)
+  var WA_ICO = '<svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.4-.3z"/></svg>';
+  function waUrl(tel){
+    var d = String(tel||'').replace(/\D/g, '');
+    if (d.length < 10) return '';
+    if (d.length <= 11) d = '55' + d;
+    return 'https://wa.me/' + d;
+  }
+  function waLink(tel){ var u = waUrl(tel); return u ? '<a class="wa-link" href="'+u+'" target="_blank" rel="noopener" title="Abrir conversa no WhatsApp">'+WA_ICO+' '+esc(tel)+'</a>' : esc(tel||''); }
   function today(){ var d = new Date(); d.setHours(0,0,0,0); return d; }
   function parseISO(s){ var m = String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; }
   function isOpen(n){ return FECHADAS.indexOf(String(n.Situacao).toUpperCase()) === -1; }
@@ -719,7 +733,7 @@ td.nw{white-space:nowrap}
       if (f.vendedor && n.Vendedor !== f.vendedor) return false;
       if (f.fabricante && n.Fabricante !== f.fabricante) return false;
       if (!semSit && !sitOk(n)) return false;
-      if (q && [n.Cliente,n.Cidade,n.Modelo,n.Fabricante,n.Descricao,n.ID,n.Obs].join(' ').toLowerCase().indexOf(q) === -1) return false;
+      if (q && [n.Cliente,n.Cidade,n.Telefone,n.Modelo,n.Fabricante,n.Descricao,n.ID,n.Obs].join(' ').toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
   }
@@ -779,7 +793,7 @@ td.nw{white-space:nowrap}
     $('fClear').addEventListener('click', function(){ S.filtros = f = { q:'', vendedor:'', fabricante:'', sits:null }; S.kpi = ''; renderLista(); });
     $('btnNovo').addEventListener('click', function(){ selectRow('novo'); });
     $('btnXls').addEventListener('click', exportExcel);
-    $('tbody').addEventListener('click', function(ev){ var tr = ev.target.closest('tr[data-id]'); if (tr) selectRow(tr.getAttribute('data-id')); });
+    $('tbody').addEventListener('click', function(ev){ if (ev.target.closest('a.wa-link')) return; var tr = ev.target.closest('tr[data-id]'); if (tr) selectRow(tr.getAttribute('data-id')); });
     document.querySelector('#split thead').addEventListener('click', function(ev){
       var th = ev.target.closest('th[data-k]'); if (!th) return;
       var k = th.getAttribute('data-k');
@@ -808,7 +822,7 @@ td.nw{white-space:nowrap}
       var u = S.ultimos[n.ID], dias = lastContactDays(n), prev = parseISO(n.PrevisaoFechamento);
       var venc = prev && prev < hoje && isOpen(n);
       return '<tr data-id="'+esc(n.ID)+'"'+(S.sel === n.ID ? ' class="sel"' : '')+'>' +
-        '<td><b>'+esc(n.Cliente)+'</b><div class="sub">'+esc(n.Cidade||'')+'</div></td>' +
+        '<td><b>'+esc(n.Cliente)+'</b><div class="sub">'+esc(n.Cidade||'')+(n.Telefone ? (n.Cidade ? ' · ' : '')+waLink(n.Telefone) : '')+'</div></td>' +
         '<td class="hide-sm">'+esc(n.Vendedor)+'</td>' +
         '<td class="hide-sm">'+esc(((n.Fabricante||'')+' '+(n.Modelo||'')).trim() || '—')+'<div class="sub">'+esc(n.Tipo||'')+'</div></td>' +
         '<td>'+badge(n.Situacao)+'</td>' +
@@ -835,13 +849,13 @@ td.nw{white-space:nowrap}
     var quando = p2(agora.getDate()) + '/' + p2(agora.getMonth() + 1) + '/' + agora.getFullYear() + ' ' + p2(agora.getHours()) + ':' + p2(agora.getMinutes());
     // tipos: s texto · d data · t data/hora · m valor R$ · n número
     var H = [
-      ['ID','s',9], ['Cliente','s',34], ['Cidade','s',18], ['Vendedor','s',14], ['Fabricante','s',16], ['Modelo','s',16], ['Tipo','s',10],
+      ['ID','s',9], ['Cliente','s',34], ['Telefone','s',17], ['Cidade','s',18], ['Vendedor','s',14], ['Fabricante','s',16], ['Modelo','s',16], ['Tipo','s',10],
       ['Situação','s',20], ['Previsão fechamento','d',13], ['Valor (R$)','m',15], ['Próximo retorno','d',13], ['Próximo passo','s',38],
       ['Último contato','t',16], ['Meio','s',11], ['Contatos','n',9], ['Descrição','s',30], ['Observações','s',40]
     ];
     var data = rows.map(function(n){
       var u = S.ultimos[n.ID] || {};
-      return [n.ID, n.Cliente, n.Cidade, n.Vendedor, n.Fabricante, n.Modelo, n.Tipo, n.Situacao, n.PrevisaoFechamento,
+      return [n.ID, n.Cliente, n.Telefone || '', n.Cidade, n.Vendedor, n.Fabricante, n.Modelo, n.Tipo, n.Situacao, n.PrevisaoFechamento,
         (n.Valor === '' || n.Valor == null || isNaN(Number(n.Valor))) ? '' : Number(n.Valor), u.retorno || '', u.proximo || '',
         u.dataHora || '', u.meio || '', u.qtd || '', n.Descricao, n.Obs];
     });
@@ -1208,6 +1222,7 @@ td.nw{white-space:nowrap}
         var f = el.getAttribute('data-f'); S.draft[f] = el.value;
         if (f === 'Fabricante') { S.draft.Modelo = ''; fillModelos(); }
         if (f === 'Cliente') $('pTitle').textContent = el.value || 'Novo negócio';
+        if (f === 'Telefone' && $('pWa')) { var w = waUrl(el.value); $('pWa').href = w || '#'; $('pWa').classList.toggle('off', !w); }
         if (el.value) el.classList.remove('need');
         markChanges();
       });
@@ -1239,7 +1254,7 @@ td.nw{white-space:nowrap}
     return S.negocios.filter(function(n){
       if (f.fabricante && n.Fabricante !== f.fabricante) return false;
       if (!sitOk(n)) return false;
-      if (q && [n.Cliente,n.Cidade,n.Modelo,n.Fabricante,n.Descricao,n.ID,n.Obs].join(' ').toLowerCase().indexOf(q) === -1) return false;
+      if (q && [n.Cliente,n.Cidade,n.Telefone,n.Modelo,n.Fabricante,n.Descricao,n.ID,n.Obs].join(' ').toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
   }
@@ -1396,6 +1411,8 @@ td.nw{white-space:nowrap}
     var dados =
       '<section class="nm-dados"><div class="nm-cont-h"><span class="dados-t">Dados do negócio</span></div><div class="eg">' +
         fld('Cliente', 'Cliente *', inp('Cliente'), true) +
+        fld('Telefone', 'Telefone / WhatsApp do cliente', '<div class="fone-row">'+inp('Telefone', 'tel', ' placeholder="(51) 99999-8888"')+
+          '<a id="pWa" class="wa-btn'+(waUrl(n.Telefone) ? '' : ' off')+'" href="'+(waUrl(n.Telefone)||'#')+'" target="_blank" rel="noopener" title="Abrir conversa no WhatsApp">'+WA_ICO+' WhatsApp</a></div>', true) +
         fld('Cidade', 'Cidade', inp('Cidade')) +
         fld('Vendedor', 'Vendedor *', sel('Vendedor', L.vendedores, 'Selecione', !seesAll())) +
         fld('Fabricante', 'Fabricante', sel('Fabricante', L.fabricantes, 'Selecione')) +
@@ -1464,6 +1481,7 @@ td.nw{white-space:nowrap}
         var f = el.getAttribute('data-f'); S.draft[f] = el.value;
         if (f === 'Fabricante') { S.draft.Modelo = ''; fillModelos(); }
         if (f === 'Cliente') $('pTitle').textContent = el.value || 'Novo negócio';
+        if (f === 'Telefone' && $('pWa')) { var w = waUrl(el.value); $('pWa').href = w || '#'; $('pWa').classList.toggle('off', !w); }
         if (el.value) el.classList.remove('need');
         markChanges();
       });
