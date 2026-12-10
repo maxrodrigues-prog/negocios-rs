@@ -155,6 +155,12 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .neg-head input[type=search]{flex:1 1 220px;min-width:180px}
 .neg-head select{flex:0 1 auto;max-width:190px}
 .neg-head .btn{height:34px}
+.rs-user{display:flex;align-items:center;gap:10px;background:var(--gray-bg);border-radius:10px;padding:10px 12px;margin:4px 0 12px;font-size:14px}
+.rs-user .sub{font-size:12.5px;color:var(--muted)}
+.rs-pw{display:flex;gap:8px}.rs-pw input{flex:1;font-family:ui-monospace,Consolas,monospace;font-size:16px;letter-spacing:.04em}
+.rs-ok{border:1px solid #a6dcb6;background:var(--green-bg);border-radius:10px;padding:12px 14px;margin-top:4px}
+.rs-ok pre{white-space:pre-wrap;font:inherit;font-size:13.5px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0 0}
+.btn-key{height:30px;padding:0 10px;font-size:12.5px;white-space:nowrap}
 .sit-block{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 10px}
 .sit-block .sb-l{font-size:12px;color:var(--muted);font-weight:600;margin-right:2px}
 .sb-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:12.5px;cursor:pointer;color:var(--muted);user-select:none;white-space:nowrap}
@@ -407,7 +413,10 @@ td.nw{white-space:nowrap}
       api_saveNegocio: function(t, d){ var n = db.negs.filter(function(x){ return x.ID === d.ID; })[0];
         if (n) { Object.assign(n, d); return n.ID; } d = Object.assign({}, d, { ID: 'N' + ('000' + (db.negs.length + 1)).slice(-4) }); db.negs.push(d); return d.ID; },
       api_addContato: function(t, d){ db.conts.push(Object.assign({ ID:'C' + (db.conts.length + 1), RegistradoPor: db.user.nome }, d, { DataHora: d.DataHora || new Date().toISOString().slice(0,16) })); return true; },
-      api_listUsuarios: function(){ return [{ email: db.user.email, nome: db.user.nome, perfil:'Admin', vendedor:'', temSenha:true, ativo:true }]; },
+      api_listUsuarios: function(){ return [{ email: db.user.email, nome: db.user.nome, perfil:'Admin', vendedor:'', temSenha:true, ativo:true },
+        { email:'ana@exemplo.com', nome:'Ana', perfil:'Vendedor', vendedor:'Ana', temSenha:true, ativo:true },
+        { email:'bruno@exemplo.com', nome:'Bruno', perfil:'Vendedor', vendedor:'Bruno', temSenha:false, ativo:true },
+        { email:'carla@exemplo.com', nome:'Carla', perfil:'Gerente', vendedor:'', temSenha:true, ativo:false }]; },
       api_saveUsuario: function(){ return true; },
       api_listMaquinas: function(){ var u = {}; db.negs.forEach(function(n){ var k = n.Fabricante+'|'+n.Modelo; u[k] = (u[k]||0)+1; });
         return { fabricantes: db.listas.fabricantes.slice(), maquinas: db.listas.modelos.map(function(m, i){ return { row: i+2, modelo: m.modelo, fabricante: m.fabricante, usos: u[m.fabricante+'|'+m.modelo]||0 }; }) }; },
@@ -1805,14 +1814,17 @@ td.nw{white-space:nowrap}
   // ------------------------------------------------------------ usuários
   function renderUsuarios(){
     if (!isAdmin()) { go('negocios'); return; }
-    $('main').innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><h1 style="margin:0">Usuários</h1><button class="btn primary" id="btnNovoU" style="margin-left:auto">+ Novo usuário</button></div><div class="card" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Vendedor</th><th>Situação</th></tr></thead><tbody id="ubody"><tr><td colspan="5" class="empty">Carregando…</td></tr></tbody></table></div></div>';
+    $('main').innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><h1 style="margin:0">Usuários</h1><button class="btn" id="btnSenhaU" style="margin-left:auto">🔑 Trocar senha de usuário</button><button class="btn primary" id="btnNovoU">+ Novo usuário</button></div><div class="card" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Vendedor</th><th>Situação</th><th style="width:1%"></th></tr></thead><tbody id="ubody"><tr><td colspan="6" class="empty">Carregando…</td></tr></tbody></table></div></div>';
     $('btnNovoU').addEventListener('click', function(){ openUsuarioForm(null); });
+    $('btnSenhaU').addEventListener('click', function(){ openTrocaSenha(); });
     run('api_listUsuarios', S.token).then(function(us){
       $('ubody').innerHTML = us.map(function(u, i){
-        return '<tr data-i="'+i+'"><td><b>'+esc(u.nome)+'</b></td><td>'+esc(u.email)+'</td><td>'+esc(u.perfil)+'</td><td>'+esc(u.vendedor||'—')+'</td><td>'+(u.ativo ? (u.temSenha ? '<span class="badge s-negociacao">Ativo</span>' : '<span class="badge s-proposta">Sem senha</span>') : '<span class="badge">Inativo</span>')+'</td></tr>';
+        return '<tr data-i="'+i+'"><td><b>'+esc(u.nome)+'</b></td><td>'+esc(u.email)+'</td><td>'+esc(u.perfil)+'</td><td>'+esc(u.vendedor||'—')+'</td><td>'+(u.ativo ? (u.temSenha ? '<span class="badge s-negociacao">Ativo</span>' : '<span class="badge s-proposta">Sem senha</span>') : '<span class="badge">Inativo</span>')+'</td><td style="text-align:right"><button type="button" class="btn small btn-key" data-key="'+esc(u.email)+'" title="Trocar a senha deste usuário">🔑 Trocar senha</button></td></tr>';
       }).join('');
-      $('ubody').addEventListener('click', function(ev){ var tr = ev.target.closest('tr[data-i]'); if (tr) openUsuarioForm(us[Number(tr.getAttribute('data-i'))]); });
-    }).catch(function(e){ $('ubody').innerHTML = '<tr><td colspan="5"><div class="msg err">'+esc(e.message)+'</div></td></tr>'; });
+      $('ubody').addEventListener('click', function(ev){
+        var k = ev.target.closest('[data-key]'); if (k) { openTrocaSenha(us, k.getAttribute('data-key')); return; }
+        var tr = ev.target.closest('tr[data-i]'); if (tr) openUsuarioForm(us[Number(tr.getAttribute('data-i'))]); });
+    }).catch(function(e){ $('ubody').innerHTML = '<tr><td colspan="6"><div class="msg err">'+esc(e.message)+'</div></td></tr>'; });
   }
 
   function openUsuarioForm(u){
@@ -1848,15 +1860,86 @@ td.nw{white-space:nowrap}
       '<div class="form"><div class="full"><label for="pAtual">Senha atual</label><input id="pAtual" type="password" autocomplete="current-password"></div>' +
       '<div class="full"><label for="pNova">Nova senha (mínimo 8 caracteres)</label><input id="pNova" type="password" autocomplete="new-password"></div>' +
       '<div class="full"><label for="pNova2">Confirmar nova senha</label><input id="pNova2" type="password" autocomplete="new-password"></div></div>' +
+      (isAdmin() ? '<p style="margin:12px 0 0;font-size:13.5px"><a href="#" id="pOutro">🔑 Trocar a senha de outro usuário →</a></p>' : '') +
       '<div class="actions"><button class="btn" id="pCancel">Cancelar</button><button class="btn primary" id="pSave">Salvar</button></div>'
     );
     $('pCancel').addEventListener('click', closeModal);
+    if ($('pOutro')) $('pOutro').addEventListener('click', function(ev){ ev.preventDefault(); openTrocaSenha(); });
     $('pSave').addEventListener('click', function(){
       if ($('pNova').value !== $('pNova2').value) { msg($('pMsg'), 'As senhas não conferem.'); return; }
       $('pSave').disabled = true;
       run('api_changePassword', S.token, $('pAtual').value, $('pNova').value).then(function(){ msg($('pMsg'), 'Senha alterada.', 'ok'); setTimeout(closeModal, 900); })
         .catch(function(e){ msg($('pMsg'), e.message); $('pSave').disabled = false; });
     });
+  }
+
+  // ---- Admin: trocar a senha de qualquer usuário (usa api_saveUsuario mantendo os demais dados)
+  var PORTAL_URL = 'https://maxrodrigues-prog.github.io/negocios-rs/';
+  function gerarSenha(){
+    var a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '', r = new Uint32Array(10);
+    window.crypto.getRandomValues(r);
+    for (var i = 0; i < r.length; i++) out += a[r[i] % a.length];
+    return out;
+  }
+  function openTrocaSenha(lista, email){
+    if (!isAdmin()) return;
+    if (!lista) {
+      openModal('<h2>🔑 Trocar senha de usuário</h2><div class="empty">Carregando usuários…</div>');
+      run('api_listUsuarios', S.token).then(function(us){ openTrocaSenha(us, email); })
+        .catch(function(e){ openModal('<h2>🔑 Trocar senha de usuário</h2><div class="msg err">'+esc(e.message)+'</div><div class="actions"><button class="btn" id="rsClose">Fechar</button></div>'); $('rsClose').addEventListener('click', closeModal); });
+      return;
+    }
+    var us = lista.slice().sort(function(a, b){ return String(a.nome||a.email).localeCompare(String(b.nome||b.email), 'pt-BR'); });
+    openModal(
+      '<h2>🔑 Trocar senha de usuário</h2><div id="rsMsg"></div>' +
+      '<div id="rsForm"><div class="form">' +
+        '<div class="full"><label for="rsUser">Usuário</label><select id="rsUser"><option value="">Selecione…</option>' +
+          us.map(function(u){ return '<option value="'+esc(u.email)+'"'+(u.email === email ? ' selected' : '')+'>'+esc((u.nome || u.email) + ' — ' + u.email)+'</option>'; }).join('') + '</select></div>' +
+        '<div class="full" id="rsInfo"></div>' +
+        '<div class="full"><label for="rsNova">Nova senha (mínimo 8 caracteres)</label><div class="rs-pw"><input id="rsNova" type="text" autocomplete="off" spellcheck="false"><button type="button" class="btn" id="rsGerar">Gerar</button></div></div>' +
+        '<div class="full hidden" id="rsAtivarWrap"><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="rsAtivar" checked style="width:auto;height:auto"> Desbloquear o acesso deste usuário também</label></div>' +
+      '</div>' +
+      '<p style="color:var(--muted);font-size:13px;margin:10px 0 0;line-height:1.5">A senha anterior deixa de funcionar na hora. Passe a nova senha ao usuário e peça que ele a troque no botão <b>Senha</b>, no topo, depois de entrar.</p>' +
+      '<div class="actions"><button class="btn" id="rsCancel">Cancelar</button><button class="btn primary" id="rsSave">Trocar senha</button></div></div>' +
+      '<div id="rsDone"></div>'
+    );
+    function sel(){ var e = $('rsUser').value; return us.filter(function(u){ return u.email === e; })[0]; }
+    function info(){
+      var u = sel();
+      $('rsInfo').innerHTML = u ? '<div class="rs-user"><div><b>'+esc(u.nome || u.email)+'</b> · '+esc(u.perfil)+(u.vendedor ? ' · vendedor '+esc(u.vendedor) : '')+
+        '<div class="sub">'+(u.ativo ? (u.temSenha ? 'Acesso ativo' : 'Ainda sem senha cadastrada') : 'Acesso BLOQUEADO')+'</div></div></div>' : '';
+      $('rsAtivarWrap').classList.toggle('hidden', !u || !!u.ativo);
+    }
+    $('rsUser').addEventListener('change', function(){ info(); msg($('rsMsg'), ''); });
+    $('rsGerar').addEventListener('click', function(){ $('rsNova').value = gerarSenha(); $('rsNova').focus(); $('rsNova').select(); });
+    $('rsCancel').addEventListener('click', closeModal);
+    $('rsSave').addEventListener('click', function(){
+      var u = sel(), nova = $('rsNova').value.trim();
+      if (!u) { msg($('rsMsg'), 'Escolha o usuário.'); return; }
+      if (nova.length < 8) { msg($('rsMsg'), 'A nova senha precisa ter pelo menos 8 caracteres.'); return; }
+      var ativo = !!u.ativo || $('rsAtivar').checked;
+      var data = { email: u.email, nome: u.nome, perfil: u.perfil, vendedor: u.vendedor, ativo: ativo };
+      $('rsSave').disabled = true;
+      run('api_saveUsuario', S.token, data, nova).then(function(){
+        u.temSenha = true; u.ativo = ativo;
+        var texto = 'Olá, ' + (u.nome || '') + '! Sua senha do Negócios RS foi redefinida.\n\n' +
+          'Link: ' + PORTAL_URL + '\nE-mail: ' + u.email + '\nSenha provisória: ' + nova + '\n\n' +
+          'Depois de entrar, troque a senha no botão "Senha", no topo da tela.';
+        $('rsForm').classList.add('hidden'); msg($('rsMsg'), '');
+        $('rsDone').innerHTML = '<div class="rs-ok"><b>✓ Senha de '+esc(u.nome || u.email)+' trocada'+(ativo ? '' : ' (acesso continua bloqueado)')+'.</b>' +
+          '<div style="font-size:13px;margin-top:4px">Mensagem pronta para enviar ao usuário:</div><pre id="rsTexto">'+esc(texto)+'</pre></div>' +
+          '<div class="actions"><button class="btn" id="rsOutro">Trocar outra</button><button class="btn" id="rsCopiar">Copiar mensagem</button><button class="btn primary" id="rsFechar">Concluir</button></div>';
+        $('rsFechar').addEventListener('click', function(){ closeModal(); if (currentView === 'usuarios') renderUsuarios(); });
+        $('rsOutro').addEventListener('click', function(){ openTrocaSenha(lista); });
+        $('rsCopiar').addEventListener('click', function(){
+          function ok(){ $('rsCopiar').textContent = '✓ Copiada'; }
+          function selTexto(){ var r = document.createRange(); r.selectNodeContents($('rsTexto')); var w = getSelection(); w.removeAllRanges(); w.addRange(r); try { if (document.execCommand('copy')) ok(); } catch (e) {} }
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(ok, selTexto); else selTexto();
+        });
+      }).catch(function(e){ msg($('rsMsg'), e.message); $('rsSave').disabled = false; });
+    });
+    info();
+    if (!email) $('rsUser').focus(); else $('rsNova').focus();
   }
 
   // ------------------------------------------------------------ modal
