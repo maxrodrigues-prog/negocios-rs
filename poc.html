@@ -155,6 +155,16 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .neg-head input[type=search]{flex:1 1 220px;min-width:180px}
 .neg-head select{flex:0 1 auto;max-width:190px}
 .neg-head .btn{height:34px}
+.sit-block{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 10px}
+.sit-block .sb-l{font-size:12px;color:var(--muted);font-weight:600;margin-right:2px}
+.sb-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:12.5px;cursor:pointer;color:var(--muted);user-select:none;white-space:nowrap}
+.sb-chip:hover{border-color:#9db7d6}
+.sb-chip .ck{width:14px;height:14px;border-radius:4px;border:1.5px solid #c4ccd8;display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1;color:#fff;background:#fff}
+.sb-chip.on{color:var(--text);border-color:#b9cde4;background:#f6f9fd}
+.sb-chip.on .ck{background:var(--c);border-color:var(--c)}
+.sb-chip b{font-weight:600;font-size:11.5px;color:var(--muted)}
+.sb-act{background:none;border:0;color:var(--brand-2);font:inherit;font-size:12.5px;cursor:pointer;padding:0 4px}
+.sb-act:hover{text-decoration:underline}
 .help{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);cursor:help;background:#fff}
 .kpi-strip{grid-template-columns:repeat(13,minmax(96px,1fr));gap:8px;overflow-x:auto;margin-bottom:6px;padding-bottom:2px}
 .kpi-s{padding:7px 10px;min-width:0}
@@ -314,10 +324,18 @@ td.nw{white-space:nowrap}
   'use strict';
 
   // ------------------------------------------------------------ estado
-  var S = { token: null, user: null, listas: null, negocios: [], ultimos: {}, filtros: { q:'', vendedor:'', fabricante:'', situacao:'' } };
+  var S = { token: null, user: null, listas: null, negocios: [], ultimos: {}, filtros: { q:'', vendedor:'', fabricante:'', sits:null } };
   // GANHAS: venda fechada (a faturar) e faturada. 'VENDA FECHADA' = nome antigo de 'FECHADA', aceito por compatibilidade.
   var GANHAS = ['FECHADA','VENDA FECHADA','FATURADA'];
-  var FECHADAS = GANHAS.concat(['PERDIDA','SUSPENSA']);
+  var SEM_INTERESSE = 'SEM INTERESSE';
+  var FECHADAS = GANHAS.concat(['PERDIDA','SUSPENSA',SEM_INTERESSE]);
+  // filtro de situações (marcação múltipla). null = padrão: todas menos SEM INTERESSE
+  function normSit(v){ v = String(v||'').toUpperCase(); return v === 'VENDA FECHADA' ? 'FECHADA' : v; }
+  function sitsPadrao(){ return S.listas.situacoes.filter(function(x){ return normSit(x) !== SEM_INTERESSE; }); }
+  function sitsSel(){ return S.filtros.sits || sitsPadrao(); }
+  function sitsTodas(){ var sel = sitsSel(); return S.listas.situacoes.every(function(x){ return sel.indexOf(x) !== -1; }); }
+  function sitsEhPadrao(){ var a = sitsSel().slice().sort().join('|'), b = sitsPadrao().slice().sort().join('|'); return a === b; }
+  function sitOk(n){ if (sitsTodas()) return true; var x = normSit(n.Situacao); return sitsSel().some(function(y){ return normSit(y) === x; }); }
   function isGanha(n){ return GANHAS.indexOf(String(n.Situacao||'').toUpperCase()) !== -1; }
   function isFaturada(n){ return String(n.Situacao||'').toUpperCase() === 'FATURADA'; }
 
@@ -350,8 +368,8 @@ td.nw{white-space:nowrap}
     function iso(d){ var x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString(); }
     var vend = ['Ana','Bruno','Carla','Diego'];
     var fab = { 'MARGUI':['UAM 20-40','UAM 40-60'], 'MULLER':['MR406'], 'AVANT':['M423','M528','M635','M745','Acessório'], 'WACKER NEUSON':['ET35','EZ17','EZ36','ET75'] };
-    var sits = ['PROSPECÇÃO','INTENÇÃO DE COMPRA','PROPOSTA ENVIADA','NEGOCIAÇÃO','FECHADA','FATURADA','SUSPENSA','PERDIDA'];
-    var peso = [3,5,4,6,3,2,1,1], sitBag = []; peso.forEach(function(p,i){ for (var k=0;k<p;k++) sitBag.push(sits[i]); });
+    var sits = ['PROSPECÇÃO','INTENÇÃO DE COMPRA','PROPOSTA ENVIADA','NEGOCIAÇÃO','FECHADA','FATURADA','SUSPENSA','PERDIDA','SEM INTERESSE'];
+    var peso = [3,5,4,6,3,2,1,1,3], sitBag = []; peso.forEach(function(p,i){ for (var k=0;k<p;k++) sitBag.push(sits[i]); });
     var pref = ['Construtora','Terraplenagem','Agro','Transportes','Pavimentadora','Prefeitura Demo de','Cooperativa'];
     var nomes = ['Alfa','Beta','Delta','Ômega','Pampa','Horizonte','Serra Azul','Vale Verde','Planalto','Aurora','Litoral','Coxilha'];
     var cid = ['Cidade A','Cidade B','Cidade C','Cidade D','Cidade E','Cidade F'];
@@ -646,7 +664,7 @@ td.nw{white-space:nowrap}
   function sitColor(s){
     var c = sitClass(s);
     if (c === 's-fechada') return '#d92d20'; if (c === 's-faturada') return '#7a3fd1'; if (c === 's-negociacao') return '#2e9b52'; if (c === 's-proposta') return '#e0a800';
-    return ({ 'PROSPECÇÃO':'#b8c0cc', 'INTENÇÃO DE COMPRA':'#6b93d6', 'SUSPENSA':'#d6d9de', 'PERDIDA':'#667085' })[String(s).toUpperCase()] || '#b8c0cc';
+    return ({ 'PROSPECÇÃO':'#b8c0cc', 'INTENÇÃO DE COMPRA':'#6b93d6', 'SUSPENSA':'#d6d9de', 'PERDIDA':'#667085', 'SEM INTERESSE':'#9c7b6b' })[String(s).toUpperCase()] || '#b8c0cc';
   }
 
   var KPI_FILTERS = {
@@ -683,12 +701,12 @@ td.nw{white-space:nowrap}
     if (k === 'Retorno') { var r = S.ultimos[n.ID]; return r && r.retorno ? r.retorno : null; }
     var v = n[k]; return (v === '' || v == null) ? null : String(v).toLowerCase();
   }
-  function baseRows(){
+  function baseRows(semSit){
     var f = S.filtros, q = f.q.trim().toLowerCase();
     return S.negocios.filter(function(n){
       if (f.vendedor && n.Vendedor !== f.vendedor) return false;
       if (f.fabricante && n.Fabricante !== f.fabricante) return false;
-      if (f.situacao && n.Situacao !== f.situacao) return false;
+      if (!semSit && !sitOk(n)) return false;
       if (q && [n.Cliente,n.Cidade,n.Modelo,n.Fabricante,n.Descricao,n.ID,n.Obs].join(' ').toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
@@ -713,12 +731,12 @@ td.nw{white-space:nowrap}
         '<input type="search" id="fQ" placeholder="Buscar cliente, cidade, modelo, observação…" value="'+esc(f.q)+'">' +
         (seesAll() ? '<select id="fVend">'+options(L.vendedores, f.vendedor, 'Todos os vendedores')+'</select>' : '') +
         '<select id="fFab">'+options(L.fabricantes, f.fabricante, 'Todos os fabricantes')+'</select>' +
-        '<select id="fSit">'+options(L.situacoes, f.situacao, 'Todas as situações')+'</select>' +
         '<button class="btn small" id="fClear">Limpar</button>' +
         '<span class="help" title="Clique num indicador para filtrar · clique no cabeçalho da coluna para ordenar · ↑ ↓ navegam na lista · Ctrl+S salva">?</span>' +
         '<button class="btn small" id="btnXls" style="margin-left:auto" title="Baixa a lista como está na tela (filtros, indicador e ordenação) em planilha .xlsx">⤓ Exportar para Excel</button>' +
         '<button class="btn primary" id="btnNovo">+ Novo negócio</button>' +
       '</div>' +
+      '<div class="sit-block" id="fSits" role="group" aria-label="Situações"></div>' +
       '<div class="perf" id="perf"><div class="perf-h"><b>Desempenho por vendedor</b><span class="hint">clique num vendedor para filtrar a lista</span><button class="btn small" id="perfToggle" type="button">Ocultar</button></div><div id="perfBody"></div></div>' +
       '<div class="kpi-strip" id="kpis"></div>' +
       '<div class="funnel" id="funnel"></div><div class="funnel-legend" id="funnelLeg"></div>' +
@@ -731,8 +749,22 @@ td.nw{white-space:nowrap}
       '<div class="overlay neg-ov hidden" id="negOv"><div class="modal neg-modal" id="panel" role="dialog" aria-modal="true"></div></div>';
 
     function bind(id, key){ var el = $(id); if (!el) return; el.addEventListener('input', function(){ f[key] = el.value; refreshList(); }); }
-    bind('fQ','q'); bind('fVend','vendedor'); bind('fFab','fabricante'); bind('fSit','situacao');
-    $('fClear').addEventListener('click', function(){ S.filtros = f = { q:'', vendedor:'', fabricante:'', situacao:'' }; S.kpi = ''; renderLista(); });
+    bind('fQ','q'); bind('fVend','vendedor'); bind('fFab','fabricante');
+    $('fSits').addEventListener('click', function(ev){
+      var b = ev.target.closest('button'); if (!b) return;
+      var act = b.getAttribute('data-sb'), sit = b.getAttribute('data-sit');
+      if (act === 'todas') f.sits = S.listas.situacoes.slice();
+      else if (act === 'nenhuma') f.sits = [];
+      else if (act === 'padrao') f.sits = null;
+      else if (sit) {
+        var sel = sitsSel().slice(), i = sel.indexOf(sit);
+        if (ev.ctrlKey || ev.metaKey) sel = [sit];            // Ctrl+clique: só esta
+        else if (i === -1) sel.push(sit); else sel.splice(i, 1);
+        f.sits = sel;
+      }
+      refreshList();
+    });
+    $('fClear').addEventListener('click', function(){ S.filtros = f = { q:'', vendedor:'', fabricante:'', sits:null }; S.kpi = ''; renderLista(); });
     $('btnNovo').addEventListener('click', function(){ selectRow('novo'); });
     $('btnXls').addEventListener('click', exportExcel);
     $('tbody').addEventListener('click', function(ev){ var tr = ev.target.closest('tr[data-id]'); if (tr) selectRow(tr.getAttribute('data-id')); });
@@ -753,7 +785,7 @@ td.nw{white-space:nowrap}
   function refreshList(){
     if (!$('tbody')) return;
     var base = baseRows(), rows = visibleRows(base);
-    renderKpis(base); renderFunnel(base); renderPerf();
+    renderSits(); renderKpis(base); renderFunnel(base); renderPerf();
     Array.prototype.forEach.call(document.querySelectorAll('#split th[data-k]'), function(th){
       var on = th.getAttribute('data-k') === S.sort.key;
       th.classList.toggle('asc', on && S.sort.dir === 1); th.classList.toggle('desc', on && S.sort.dir === -1);
@@ -785,7 +817,7 @@ td.nw{white-space:nowrap}
     if (f.q.trim()) filt.push('busca "' + f.q.trim() + '"');
     if (f.vendedor) filt.push('vendedor ' + f.vendedor);
     if (f.fabricante) filt.push('fabricante ' + f.fabricante);
-    if (f.situacao) filt.push('situação ' + f.situacao);
+    if (!sitsTodas()) filt.push(sitsEhPadrao() ? 'situações: todas menos SEM INTERESSE' : 'situações: ' + (sitsSel().join(', ') || 'nenhuma'));
     if (S.kpi) filt.push(KPI_LABEL[S.kpi]);
     var agora = new Date(), p2 = function(n){ return ('0' + n).slice(-2); };
     var quando = p2(agora.getDate()) + '/' + p2(agora.getMonth() + 1) + '/' + agora.getFullYear() + ' ' + p2(agora.getHours()) + ':' + p2(agora.getMinutes());
@@ -805,7 +837,7 @@ td.nw{white-space:nowrap}
     var sub = 'Filtros: ' + (filt.length ? filt.join(' · ') : 'nenhum (lista completa)');
     var gan = rows.filter(isGanha), fat = rows.filter(isFaturada), perd = rows.filter(function(n){ return !isOpen(n) && !isGanha(n); }), ab = rows.filter(isOpen);
     var resumo = 'Resumo: em aberto ' + money(sumV(ab)) + ' (' + ab.length + ') · fechadas a faturar ' + money(sumV(gan) - sumV(fat)) + ' (' + (gan.length - fat.length) + ')' +
-      ' · faturadas ' + money(sumV(fat)) + ' (' + fat.length + ') · perdidas/suspensas ' + money(sumV(perd)) + ' (' + perd.length + ')';
+      ' · faturadas ' + money(sumV(fat)) + ' (' + fat.length + ') · perdidas/suspensas/sem interesse ' + money(sumV(perd)) + ' (' + perd.length + ')';
     var blob = xlsxBlob('Negócios', H, data, [titulo, sub, resumo]);
     var nome = 'Negocios_RS_' + agora.getFullYear() + '-' + p2(agora.getMonth() + 1) + '-' + p2(agora.getDate()) + '_' + p2(agora.getHours()) + p2(agora.getMinutes()) + '.xlsx';
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
@@ -903,6 +935,20 @@ td.nw{white-space:nowrap}
     var csz = cen.reduce(function(s, b){ return s + b.length; }, 0), E = hdr(22);
     E.v.setUint32(0, 0x06054b50, true); E.v.setUint16(8, names.length, true); E.v.setUint16(10, names.length, true); E.v.setUint32(12, csz, true); E.v.setUint32(16, off, true);
     return parts.concat(cen, [E.b]);
+  }
+
+  function renderSits(){
+    var box = $('fSits'); if (!box) return;
+    var cnt = {}, sel = sitsSel();
+    baseRows(true).forEach(function(n){ var k = normSit(n.Situacao); cnt[k] = (cnt[k] || 0) + 1; });
+    box.innerHTML = '<span class="sb-l">Situações</span>' + S.listas.situacoes.map(function(x){
+      var on = sel.indexOf(x) !== -1;
+      return '<button type="button" class="sb-chip'+(on ? ' on' : '')+'" data-sit="'+esc(x)+'" aria-pressed="'+on+'" style="--c:'+sitColor(x)+'" title="Clique para marcar/desmarcar · Ctrl+clique mostra só esta">' +
+        '<span class="ck">'+(on ? '✓' : '')+'</span>'+esc(x)+' <b>'+(cnt[normSit(x)] || 0)+'</b></button>';
+    }).join('') +
+    '<button type="button" class="sb-act" data-sb="todas">Todas</button>' +
+    '<button type="button" class="sb-act" data-sb="nenhuma">Nenhuma</button>' +
+    (sitsEhPadrao() ? '' : '<button type="button" class="sb-act" data-sb="padrao">Padrão</button>');
   }
 
   function retCell(n, u){
@@ -1180,7 +1226,7 @@ td.nw{white-space:nowrap}
     var f = S.filtros, q = f.q.trim().toLowerCase();
     return S.negocios.filter(function(n){
       if (f.fabricante && n.Fabricante !== f.fabricante) return false;
-      if (f.situacao && n.Situacao !== f.situacao) return false;
+      if (!sitOk(n)) return false;
       if (q && [n.Cliente,n.Cidade,n.Modelo,n.Fabricante,n.Descricao,n.ID,n.Obs].join(' ').toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
