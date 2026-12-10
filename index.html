@@ -194,6 +194,9 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .nm-title{flex:1;min-width:0}.nm-title .t{font-size:20px;font-weight:600;line-height:1.25}.nm-title .s{color:var(--muted);font-size:13px;margin-top:3px}
 .nm-nav{display:flex;align-items:center;gap:6px}.nm-nav .btn{width:34px;justify-content:center;padding:0;font-size:18px}
 .nm-body{flex:1 1 auto;overflow:auto;padding:14px 20px 18px;min-height:0}
+/* parte fixa da janela: situação + "O que fazer agora" (não rola junto com dados e contatos) */
+.nm-fix{flex:none;max-height:42vh;overflow:auto;padding:12px 20px 0;border-bottom:1px solid var(--line);background:#fff;box-shadow:0 4px 8px -6px rgba(16,24,40,.18);position:relative;z-index:1}
+.nm-fix .todo{margin-bottom:12px}
 .nm-sit{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .nm-lbl{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-right:4px}
 .todo{border:1px solid #f5c48a;border-left:5px solid #f79009;background:#fff8ed;border-radius:10px;padding:10px 14px;margin-bottom:14px}
@@ -216,7 +219,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .eg .need{border-color:#f79009!important;background:#fff8ed}
 .eg label .falta{color:#b54708;font-weight:700;margin-left:4px}
 .neg-modal .dirtybar{flex:none;position:static;padding:10px 20px}
-@media (max-width:900px){.overlay.neg-ov{padding:0}.modal.neg-modal{width:100vw;height:100vh;max-width:none;border-radius:0}.nm-grid{grid-template-columns:1fr}.nm-head{padding:12px 14px}.nm-body{padding:12px 14px}}
+@media (max-width:900px){.overlay.neg-ov{padding:0}.modal.neg-modal{width:100vw;height:100vh;max-width:none;border-radius:0}.nm-grid{grid-template-columns:1fr}.nm-head{padding:12px 14px}.nm-body{padding:12px 14px}.nm-fix{padding:10px 14px 0;max-height:38vh}}
 /* ---- v5: desempenho por vendedor, janela larga com contatos em lista ---- */
 .perf{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px}
 .perf-h{display:flex;align-items:center;gap:10px}
@@ -1427,12 +1430,14 @@ td.nw{white-space:nowrap}
         (!isNew && pos >= 0 ? '<div class="nm-nav"><button class="btn small" id="pPrev" title="Negócio anterior"'+(pos === 0 ? ' disabled' : '')+'>‹</button><span class="hint">'+(pos+1)+' de '+ids.length+'</span><button class="btn small" id="pNext" title="Próximo negócio"'+(pos === ids.length-1 ? ' disabled' : '')+'>›</button></div>' : '') +
         '<button class="x" id="pClose" title="Fechar (Esc)" aria-label="Fechar">×</button>' +
       '</div>' +
-      '<div class="nm-body">' +
+      '<div class="nm-fix" id="pFix">' +
         '<div class="nm-sit"><span class="nm-lbl">Situação</span><div class="pills" id="pSit">' +
           L.situacoes.map(function(s){ return '<button type="button" class="pill '+sitClass(s)+(s===n.Situacao?' on':'')+'" data-sit="'+esc(s)+'">'+esc(s)+'</button>'; }).join('') + '</div></div>' +
         (isNew ? '' : (at.list.length
           ? '<div class="todo"><div class="todo-h">O que fazer agora</div>' + at.list.map(function(a){ return '<div class="todo-i"><i class="dot-'+a[0]+'"></i><div><b>'+esc(a[1])+'</b>'+(a[2] ? ' <span>— '+esc(a[2])+'</span>' : '')+'</div></div>'; }).join('') + '</div>'
           : '<div class="todo ok">✓ Tudo em dia neste negócio.</div>')) +
+      '</div>' +
+      '<div class="nm-body">' +
         '<div class="nm-grid">' + dados + contatos + '</div>' +
       '</div>' +
       '<div class="dirtybar'+(isDirty() ? '' : ' hidden')+'" id="pBar"><span>'+(isNew ? 'Novo negócio' : 'Alterações não salvas nos dados do negócio')+'</span>' +
