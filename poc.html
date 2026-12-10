@@ -708,7 +708,8 @@ td.nw{white-space:nowrap}
         '<select id="fSit">'+options(L.situacoes, f.situacao, 'Todas as situações')+'</select>' +
         '<button class="btn small" id="fClear">Limpar</button>' +
         '<span class="help" title="Clique num indicador para filtrar · clique no cabeçalho da coluna para ordenar · ↑ ↓ navegam na lista · Ctrl+S salva">?</span>' +
-        '<button class="btn primary" id="btnNovo" style="margin-left:auto">+ Novo negócio</button>' +
+        '<button class="btn small" id="btnXls" style="margin-left:auto" title="Baixa a lista como está na tela (filtros, indicador e ordenação) em planilha .xlsx">⤓ Exportar para Excel</button>' +
+        '<button class="btn primary" id="btnNovo">+ Novo negócio</button>' +
       '</div>' +
       '<div class="perf" id="perf"><div class="perf-h"><b>Desempenho por vendedor</b><span class="hint">clique num vendedor para filtrar a lista</span><button class="btn small" id="perfToggle" type="button">Ocultar</button></div><div id="perfBody"></div></div>' +
       '<div class="kpi-strip" id="kpis"></div>' +
@@ -725,6 +726,7 @@ td.nw{white-space:nowrap}
     bind('fQ','q'); bind('fVend','vendedor'); bind('fFab','fabricante'); bind('fSit','situacao');
     $('fClear').addEventListener('click', function(){ S.filtros = f = { q:'', vendedor:'', fabricante:'', situacao:'' }; S.kpi = ''; renderLista(); });
     $('btnNovo').addEventListener('click', function(){ selectRow('novo'); });
+    $('btnXls').addEventListener('click', exportExcel);
     $('tbody').addEventListener('click', function(ev){ var tr = ev.target.closest('tr[data-id]'); if (tr) selectRow(tr.getAttribute('data-id')); });
     document.querySelector('#split thead').addEventListener('click', function(ev){
       var th = ev.target.closest('th[data-k]'); if (!th) return;
@@ -765,6 +767,131 @@ td.nw{white-space:nowrap}
       '</tr>';
     }).join('') : '<tr><td colspan="8" class="empty">Nenhum negócio com esses filtros.</td></tr>';
     $('count').textContent = rows.length + ' negócio(s) · ' + money(sumV(rows)) + (S.kpi ? ' · filtro: ' + KPI_LABEL[S.kpi] : '');
+  }
+
+  // ------------------------------------------------------------ exportar para Excel (.xlsx gerado no navegador, sem biblioteca externa)
+  function exportExcel(){
+    var rows = visibleRows(baseRows());
+    if (!rows.length) { toast('Nenhum negócio na lista para exportar.', true); return; }
+    var f = S.filtros, filt = [];
+    if (f.q.trim()) filt.push('busca "' + f.q.trim() + '"');
+    if (f.vendedor) filt.push('vendedor ' + f.vendedor);
+    if (f.fabricante) filt.push('fabricante ' + f.fabricante);
+    if (f.situacao) filt.push('situação ' + f.situacao);
+    if (S.kpi) filt.push(KPI_LABEL[S.kpi]);
+    var agora = new Date(), p2 = function(n){ return ('0' + n).slice(-2); };
+    var quando = p2(agora.getDate()) + '/' + p2(agora.getMonth() + 1) + '/' + agora.getFullYear() + ' ' + p2(agora.getHours()) + ':' + p2(agora.getMinutes());
+    // tipos: s texto · d data · t data/hora · m valor R$ · n número
+    var H = [
+      ['ID','s',9], ['Cliente','s',34], ['Cidade','s',18], ['Vendedor','s',14], ['Fabricante','s',16], ['Modelo','s',16], ['Tipo','s',10],
+      ['Situação','s',20], ['Previsão fechamento','d',13], ['Valor (R$)','m',15], ['Próximo retorno','d',13], ['Próximo passo','s',38],
+      ['Último contato','t',16], ['Meio','s',11], ['Contatos','n',9], ['Descrição','s',30], ['Observações','s',40]
+    ];
+    var data = rows.map(function(n){
+      var u = S.ultimos[n.ID] || {};
+      return [n.ID, n.Cliente, n.Cidade, n.Vendedor, n.Fabricante, n.Modelo, n.Tipo, n.Situacao, n.PrevisaoFechamento,
+        (n.Valor === '' || n.Valor == null || isNaN(Number(n.Valor))) ? '' : Number(n.Valor), u.retorno || '', u.proximo || '',
+        u.dataHora || '', u.meio || '', u.qtd || '', n.Descricao, n.Obs];
+    });
+    var titulo = 'Negócios RS — ' + rows.length + ' negócio(s) · total ' + money(sumV(rows)) + ' · exportado em ' + quando + ((S.user && S.user.nome) ? ' por ' + S.user.nome : '');
+    var sub = 'Filtros: ' + (filt.length ? filt.join(' · ') : 'nenhum (lista completa)');
+    var blob = xlsxBlob('Negócios', H, data, [titulo, sub]);
+    var nome = 'Negocios_RS_' + agora.getFullYear() + '-' + p2(agora.getMonth() + 1) + '-' + p2(agora.getDate()) + '_' + p2(agora.getHours()) + p2(agora.getMinutes()) + '.xlsx';
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome;
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('Planilha gerada: ' + rows.length + ' negócio(s).');
+  }
+
+  function xlsxBlob(sheetName, H, data, top){
+    function x(v){ return String(v == null ? '' : v).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '').replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+    function col(i){ var s = ''; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+    function serial(v){ var m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/); if (!m) return null;
+      return (Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(1899, 11, 30)) / 86400000 + (m[4] ? (+m[4] * 60 + +m[5]) / 1440 : 0); }
+    function str(ref, v, st){ return '<c r="' + ref + '" t="inlineStr"' + (st ? ' s="' + st + '"' : '') + '><is><t xml:space="preserve">' + x(v) + '</t></is></c>'; }
+    function num(ref, v, st){ return '<c r="' + ref + '"' + (st ? ' s="' + st + '"' : '') + '><v>' + v + '</v></c>'; }
+    var last = col(H.length - 1), hr = top.length + 2, r1 = hr + 1, rN = hr + data.length, out = [];
+    top.forEach(function(t, i){ out.push('<row r="' + (i + 1) + '">' + str('A' + (i + 1), t, i ? 6 : 5) + '</row>'); });
+    out.push('<row r="' + hr + '" ht="30" customHeight="1">' + H.map(function(h, i){ return str(col(i) + hr, h[0], 1); }).join('') + '</row>');
+    data.forEach(function(d, ri){
+      var r = r1 + ri;
+      out.push('<row r="' + r + '">' + d.map(function(v, i){
+        var ref = col(i) + r, t = H[i][1];
+        if (v === '' || v == null) return '';
+        if (t === 'd' || t === 't') { var s = serial(v); return s === null ? str(ref, v, 8) : num(ref, t === 'd' ? Math.floor(s) : s, t === 'd' ? 2 : 4); }
+        if ((t === 'm' || t === 'n') && !isNaN(Number(v))) return num(ref, Number(v), t === 'm' ? 3 : 8);
+        return str(ref, v, 8);
+      }).join('') + '</row>');
+    });
+    var vi = H.findIndex(function(h){ return h[1] === 'm'; }), tr = rN + 1;
+    if (vi >= 0 && data.length) out.push('<row r="' + tr + '">' + str('A' + tr, 'TOTAL', 6) +
+      '<c r="' + col(vi) + tr + '" s="7"><f>SUBTOTAL(9,' + col(vi) + r1 + ':' + col(vi) + rN + ')</f></c></row>');
+    var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+      '<sheetViews><sheetView workbookViewId="0"><pane xSplit="2" ySplit="' + hr + '" topLeftCell="C' + r1 + '" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>' +
+      '<cols>' + H.map(function(h, i){ return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + h[2] + '" customWidth="1"/>'; }).join('') + '</cols>' +
+      '<sheetData>' + out.join('') + '</sheetData>' +
+      '<autoFilter ref="A' + hr + ':' + last + rN + '"/>' +
+      '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>' +
+      '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+    var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<numFmts count="3"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="&quot;R$&quot; #,##0"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy hh:mm"/></numFmts>' +
+      '<fonts count="4"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
+      '<font><b/><sz val="13"/><color rgb="FF1F4E78"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font></fonts>' +
+      '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F4E78"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+      '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top style="thin"><color rgb="FF1F4E78"/></top><bottom/><diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9">' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf>' +
+      '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf>' +
+      '<xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf>' +
+      '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+      '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+      '<xf numFmtId="165" fontId="3" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/>' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top"/></xf>' +
+      '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    var sn = x(sheetName).replace(/'/g, "''");
+    var files = {
+      '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+      '_rels/.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+      'xl/workbook.xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        '<sheets><sheet name="' + x(sheetName) + '" sheetId="1" r:id="rId1"/></sheets>' +
+        '<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'' + sn + '\'!$A$' + hr + ':$' + last + '$' + rN + '</definedName>' +
+        '<definedName name="_xlnm.Print_Titles" localSheetId="0">\'' + sn + '\'!$' + hr + ':$' + hr + '</definedName></definedNames></workbook>',
+      'xl/_rels/workbook.xml.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+      'xl/styles.xml': styles,
+      'xl/worksheets/sheet1.xml': sheet
+    };
+    return new Blob(zipStore(files), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+
+  // ZIP sem compressão (método "store"), suficiente para o .xlsx
+  function zipStore(files){
+    var enc = new TextEncoder(), T = zipStore.T;
+    if (!T) { T = zipStore.T = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; } }
+    function crc(b){ var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+    function hdr(len){ var b = new Uint8Array(len); return { b: b, v: new DataView(b.buffer) }; }
+    var parts = [], cen = [], off = 0, names = Object.keys(files);
+    names.forEach(function(name){
+      var nb = enc.encode(name), db = enc.encode(files[name]), cs = crc(db);
+      var L = hdr(30); L.v.setUint32(0, 0x04034b50, true); L.v.setUint16(4, 20, true); L.v.setUint16(6, 0x0800, true);
+      L.v.setUint16(12, 0x21, true); L.v.setUint32(14, cs, true); L.v.setUint32(18, db.length, true); L.v.setUint32(22, db.length, true); L.v.setUint16(26, nb.length, true);
+      var C = hdr(46); C.v.setUint32(0, 0x02014b50, true); C.v.setUint16(4, 20, true); C.v.setUint16(6, 20, true); C.v.setUint16(8, 0x0800, true);
+      C.v.setUint16(14, 0x21, true); C.v.setUint32(16, cs, true); C.v.setUint32(20, db.length, true); C.v.setUint32(24, db.length, true); C.v.setUint16(28, nb.length, true); C.v.setUint32(42, off, true);
+      parts.push(L.b, nb, db); cen.push(C.b, nb); off += 30 + nb.length + db.length;
+    });
+    var csz = cen.reduce(function(s, b){ return s + b.length; }, 0), E = hdr(22);
+    E.v.setUint32(0, 0x06054b50, true); E.v.setUint16(8, names.length, true); E.v.setUint16(10, names.length, true); E.v.setUint32(12, csz, true); E.v.setUint32(16, off, true);
+    return parts.concat(cen, [E.b]);
   }
 
   function retCell(n, u){
