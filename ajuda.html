@@ -103,7 +103,7 @@ code{background:#eef1f5;border-radius:4px;padding:0 4px;font-size:13px}
   </ol>
   <ul>
     <li><b>Telefone do cliente</b>: ao lado aparecem <b>📞 Ligar</b> e <b>WhatsApp</b>, que abrem a conversa direto com o cliente.</li>
-    <li><b>📲 Cutucar vendedor</b> (ao lado do vendedor): abre a <a href="#mensagem">Mensagem ao vendedor</a> já com este negócio marcado.</li>
+    <li><span class="btn">📲 Mensagem ao vendedor</span> (no topo da janela): monta uma mensagem <b>só deste negócio</b> para o vendedor dele. Veja <a href="#mensagem">Mensagem ao vendedor</a>. Se houver alterações não salvas, salve antes.</li>
     <li>As setas <b>‹ ›</b> no canto (ou ↑ ↓ no teclado) passam para o negócio anterior ou o próximo da lista.</li>
   </ul>
 </section>
@@ -122,17 +122,23 @@ code{background:#eef1f5;border-radius:4px;padding:0 4px;font-size:13px}
 
 <section id="mensagem">
   <h2>📲 Mensagem ao vendedor (WhatsApp)</h2>
-  <p>Monta uma mensagem bonita e organizada com os dados dos negócios, com uma pergunta certa para cada um, para o vendedor responder pelo número do item. Disponível para Admin, Diretor e Gerente.</p>
+  <p>Monta uma mensagem bonita e organizada com os dados dos negócios, com uma pergunta certa para cada um, para o vendedor responder pelo número do item. Disponível para Admin, Diretor e Gerente. Há dois jeitos de usar:</p>
+  <table>
+    <tr><th>Jeito</th><th>Onde</th><th>Vai na mensagem</th></tr>
+    <tr><td><b>Vários negócios de um vendedor</b></td><td>Lista de negócios → <span class="btn">📲 Mensagem para Fulano</span></td><td>Os negócios desse vendedor que estão na lista</td></tr>
+    <tr><td><b>Um negócio só (pontual)</b></td><td>Janela do negócio → <span class="btn">📲 Mensagem ao vendedor</span>, no topo</td><td>Só o negócio aberto, para o vendedor dele</td></tr>
+  </table>
+  <h3>Vários negócios de um vendedor</h3>
   <ol class="passos">
-    <li><b>Deixe na lista só os negócios que quer cobrar</b> (filtros, situações, indicadores), do mesmo jeito que você faz antes de ligar.</li>
-    <li>Clique em <span class="btn">📲 Mensagem ao vendedor</span>, no topo da lista de negócios.</li>
-    <li><b>Vendedor</b>: escolha de quem é a vez. Aparecem só os vendedores com negócios na lista, com a quantidade.</li>
+    <li><b>Escolha o vendedor no filtro</b> "Todos os vendedores" (ou clique nele no quadro <i>Desempenho por vendedor</i>). <b>Sem vendedor escolhido, o botão fica bloqueado.</b></li>
+    <li><b>Deixe na lista só os negócios que quer cobrar</b> (situações, indicadores, busca), do mesmo jeito que você faz antes de ligar.</li>
+    <li>Clique em <span class="btn">📲 Mensagem para Fulano</span>, no topo da lista de negócios.</li>
     <li><b>Modelo de mensagem</b>: escolha um dos quatro (veja a tabela abaixo). O modelo já marca os negócios certos.</li>
     <li><b>Negócios na mensagem</b>: marque ou desmarque à vontade. A etiqueta laranja mostra por que o negócio precisa de atenção.</li>
     <li><b>Abertura</b>: ajuste o texto do começo, se quiser. À direita aparece a <b>prévia exatamente como chega no WhatsApp</b>. Para mudar qualquer coisa no texto final, clique em <b>✏️ ajustar texto</b>.</li>
     <li>Clique em <span class="btn wa">Abrir no WhatsApp</span>. Abre a conversa do vendedor com o texto pronto. <b>Confira e toque em enviar no WhatsApp</b>: o sistema não envia sozinho.</li>
     <li>Com <b>Registrar no histórico</b> marcado, cada negócio ganha um contato "WhatsApp", com próximo passo <i>Aguardar resposta do vendedor</i> e retorno no próximo dia útil.</li>
-    <li>A janela passa para o <b>próximo vendedor</b>, e quem já recebeu fica com ✓. Repita até terminar a rodada.</li>
+    <li>Para o próximo vendedor, feche a janela, troque o vendedor no filtro e repita.</li>
   </ol>
   <h3>Os modelos</h3>
   <table>
@@ -183,7 +189,8 @@ Obrigado! 🙏
     <li>Abra <b>Negócios</b> e clique em <span class="tag">Retornos para hoje</span> e <span class="tag">Retornos atrasados</span>: o que você combinou de cobrar.</li>
     <li>Veja <span class="tag">Previsão vencida</span> e <span class="tag">Sem contato há 15+ dias</span>.</li>
     <li><b>Vai ligar?</b> Filtre pelo vendedor, abra cada negócio durante a ligação e registre o que ele contar.</li>
-    <li><b>Não vai ligar?</b> Com a lista montada, use <b>📲 Mensagem ao vendedor</b> → <b>Cobrar pendências</b> e faça a rodada por todos os vendedores.</li>
+    <li><b>Não vai ligar?</b> Escolha o vendedor no filtro, use <b>📲 Mensagem para Fulano</b> → <b>Cobrar pendências</b>, envie e passe para o próximo vendedor no filtro.</li>
+    <li><b>Só um negócio?</b> Abra o negócio e use <b>📲 Mensagem ao vendedor</b> no topo da janela.</li>
     <li>Conforme as respostas chegam no WhatsApp, registre nos negócios. Quem não respondeu aparece amanhã em <b>Retornos atrasados</b>.</li>
   </ol>
 </section>
@@ -257,6 +264,7 @@ Obrigado! 🙏
   <ul>
     <li><b>Pediu login de novo</b>: a sessão expirou (6 horas). Entre outra vez.</li>
     <li><b>"A lista mudou, recarregue"</b>: outra pessoa alterou ao mesmo tempo. Aperte <b>F5</b> e refaça.</li>
+    <li><b>O botão "Mensagem ao vendedor" da lista está cinza</b>: escolha um vendedor no filtro.</li>
     <li><b>O botão do WhatsApp está cinza</b>: fora do horário (8h–18h), nenhum negócio marcado ou mensagem longa demais.</li>
     <li><b>O WhatsApp não abriu</b>: o navegador pode ter bloqueado a nova janela. Permita pop-ups para o site, ou use <b>Copiar texto</b> e cole no WhatsApp.</li>
     <li><b>Ações demoram 1–2 segundos</b>: é normal, os dados ficam numa planilha Google.</li>

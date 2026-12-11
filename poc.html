@@ -274,7 +274,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .mv-info{font-size:12px;color:var(--muted);margin-top:6px}
 .mv-foot{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:16px}.mv-foot .hint{margin-right:auto;color:#b54708}
 .btn.mv-send{background:#25d366;border-color:#25d366;color:#fff;font-weight:600}.btn.mv-send:disabled{background:#c9d1d9;border-color:#c9d1d9;cursor:not-allowed}
-.btn.mv-btn{border-color:#25d366;color:#128c4b;font-weight:600}
+.btn.mv-btn{border-color:#25d366;color:#128c4b;font-weight:600}.btn.mv-btn:disabled{border-color:var(--line);color:var(--muted);opacity:.7;cursor:not-allowed}
 /* ---- v20: telas de cadastro no padrão de lista ---- */
 .neg-head .lv-r{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .neg-head select.on{border-color:var(--brand-2);background:#f3f8fd}
@@ -862,8 +862,8 @@ td.nw{white-space:nowrap}
     if (!seesAll() || !n || !n.ID || !n.Vendedor) return '';
     var d = foneDig(foneVend(n.Vendedor));
     if (d.length < 10) return '<span class="fone-a"><span class="hint">Vendedor sem WhatsApp cadastrado'+(podeCatalogo() ? ' (aba Vendedores)' : '')+'</span></span>';
-    if (!horarioCutucar()) return '<span class="fone-a"><span class="hint" title="Para não incomodar fora do expediente">📲 Cutucar: liberado das 8h às 18h</span></span>';
-    return '<span class="fone-a"><a href="#" id="pfCutucar" title="Abre o WhatsApp com a mensagem pronta para '+esc(n.Vendedor)+'">📲 Cutucar vendedor</a></span>';
+    if (!horarioCutucar()) return '<span class="fone-a"><span class="hint" title="Para não incomodar fora do expediente">📲 Mensagem ao vendedor: envio liberado das 8h às 18h</span></span>';
+    return ''; // v23: o envio fica no botão "📲 Mensagem ao vendedor" no topo da janela
   }
   function cutucarTexto(n){
     var cs = (S.panelData && S.panelData.contatos) || [], u = cs[0];
@@ -876,10 +876,10 @@ td.nw{white-space:nowrap}
       'Me responde com a novidade, por favor. Obrigado!';
   }
   function cutucar(n){
-    // v22: abre a janela de mensagem com este negócio marcado (e os outros do vendedor que estão na tela, desmarcados)
-    var p = ($('tbody') ? visibleRows(baseRows()) : []).filter(function(x){ return x.Vendedor === n.Vendedor && x.ID !== n.ID; });
+    // v23: mensagem pontual, só deste negócio, para o vendedor dele
+    if (!n || !n.Vendedor) { toast('Este negócio não tem vendedor.', true); return; }
     var nn = S.negocios.filter(function(x){ return x.ID === n.ID; })[0] || n;
-    openMsgVend([nn].concat(p), n.Vendedor, [n.ID]);
+    openMsgVend([nn], nn.Vendedor, [nn.ID]);
   }
   function nq(q){ return q + (q === 1 ? ' negócio' : ' negócios'); }
   function sumV(a){ return a.reduce(function(t,n){ return t + (Number(n.Valor)||0); }, 0); }
@@ -998,7 +998,10 @@ td.nw{white-space:nowrap}
     $('fClear').addEventListener('click', function(){ S.filtros = f = { q:'', vendedor:'', fabricante:'', sits:null }; S.kpi = ''; renderLista(); });
     $('btnNovo').addEventListener('click', function(){ selectRow('novo'); });
     $('btnXls').addEventListener('click', exportExcel);
-    if ($('btnMsgV')) $('btnMsgV').addEventListener('click', function(){ openMsgVend(visibleRows(baseRows()), S.filtros.vendedor); });
+    if ($('btnMsgV')) $('btnMsgV').addEventListener('click', function(){
+      var v = S.filtros.vendedor; if (!v) { toast('Escolha um vendedor no filtro primeiro.', true); return; }
+      openMsgVend(visibleRows(baseRows()).filter(function(n){ return n.Vendedor === v; }), v);
+    });
     $('tbody').addEventListener('click', function(ev){ var tr = ev.target.closest('tr[data-id]'); if (tr) selectRow(tr.getAttribute('data-id')); });
     document.querySelector('#split thead').addEventListener('click', function(ev){
       var th = ev.target.closest('th[data-k]'); if (!th) return;
@@ -1038,6 +1041,9 @@ td.nw{white-space:nowrap}
         '<td class="hide-sm">'+(u ? dateBR(u.dataHora).slice(0,10)+(isOpen(n) && dias > 15 ? '<span class="age">'+dias+' dias</span>' : '')+'<div class="sub">'+esc(u.meio)+' · '+u.qtd+' contato(s)</div>' : '<span class="sub">nenhum</span>')+'</td>' +
       '</tr>';
     }).join('') : '<tr><td colspan="8" class="empty">Nenhum negócio com esses filtros.</td></tr>';
+    var bm = $('btnMsgV');
+    if (bm) { var vf = S.filtros.vendedor; bm.disabled = !vf; bm.innerHTML = '📲 Mensagem ' + (vf ? 'para ' + esc(vf) : 'ao vendedor');
+      bm.title = vf ? 'Monta a mensagem de WhatsApp para ' + vf + ' com os negócios dele que estão na tela' : 'Escolha um vendedor no filtro para liberar'; }
     $('count').textContent = rows.length + ' negócio(s) · ' + money(sumV(rows)) + (S.kpi ? ' · filtro: ' + KPI_LABEL[S.kpi] : '');
   }
 
@@ -1581,6 +1587,7 @@ td.nw{white-space:nowrap}
       '<div class="nm-head">' +
         '<div class="nm-title"><div class="t" id="pTitle">'+esc(n.Cliente || (isNew ? 'Novo negócio' : '—'))+'</div>' +
           '<div class="s">'+(isNew ? 'Preencha os dados e salve' : esc(o.ID)+' · Vendedor: '+esc(o.Vendedor||'—')+(o.Cidade ? ' · '+esc(o.Cidade) : '')+' · '+money(o.Valor)+' · atualizado '+dateBR(o.AtualizadoEm))+'</div></div>' +
+        (!isNew && seesAll() ? '<button class="btn small mv-btn" id="pMsgV" title="Monta a mensagem de WhatsApp para o vendedor deste negócio">📲 Mensagem ao vendedor</button>' : '') +
         (!isNew && pos >= 0 ? '<div class="nm-nav"><button class="btn small" id="pPrev" title="Negócio anterior"'+(pos === 0 ? ' disabled' : '')+'>‹</button><span class="hint">'+(pos+1)+' de '+ids.length+'</span><button class="btn small" id="pNext" title="Próximo negócio"'+(pos === ids.length-1 ? ' disabled' : '')+'>›</button></div>' : '') +
         '<button class="x" id="pClose" title="Fechar (Esc)" aria-label="Fechar">×</button>' +
       '</div>' +
@@ -1620,6 +1627,10 @@ td.nw{white-space:nowrap}
     });
     $('pDiscard').addEventListener('click', function(){ if (isNew) { S.draft = null; closePanel(); return; } S.draft = JSON.parse(JSON.stringify(S.orig)); renderPanel(); });
     $('pSave').addEventListener('click', savePanel);
+    if ($('pMsgV')) $('pMsgV').addEventListener('click', function(){
+      if (isDirty()) { toast('Salve (ou descarte) as alterações antes de mandar a mensagem.', true); return; }
+      cutucar(S.orig);
+    });
     if (!isNew) {
       $('qMeio').addEventListener('click', function(ev){ var b = ev.target.closest('[data-meio]'); if (!b) return; S.meio = b.getAttribute('data-meio');
         Array.prototype.forEach.call($('qMeio').children, function(x){ x.classList.toggle('on', x === b); }); });
@@ -2578,21 +2589,21 @@ td.nw{white-space:nowrap}
       .replace(/\n/g, '<br>');
   }
 
-  function openMsgVend(pauta, vend, soIds){
+  function openMsgVend(pauta, vend, fixos){
     pauta = pauta.filter(function(n){ return n.Vendedor; });
     if (!pauta.length) { toast('Nenhum negócio na lista para montar a mensagem.', true); return; }
     S.mvEnviados = S.mvEnviados || {};
     var vends = []; pauta.forEach(function(n){ if (vends.indexOf(n.Vendedor) === -1) vends.push(n.Vendedor); });
-    var st = { pauta: pauta, vends: vends, vend: vend && vends.indexOf(vend) !== -1 ? vend : vends[0], modelo: 'rotina', sel: {}, intro: '', textoEd: null, reg: true };
+    if (fixos) pauta = pauta.filter(function(n){ return fixos.indexOf(n.ID) !== -1; });
+    var st = { pauta: pauta, vends: vends, vend: vend && vends.indexOf(vend) !== -1 ? vend : vends[0], modelo: 'rotina', sel: {}, intro: '', textoEd: null, reg: true, fixo: !!fixos };
 
     function marcar(){
       st.sel = {};
       st.pauta.forEach(function(n){
         if (n.Vendedor !== st.vend) return;
         var a = mvAnalise(n);
-        st.sel[n.ID] = soIds ? soIds.indexOf(n.ID) !== -1 : st.modelo === 'atraso' ? a.pend : st.modelo === 'faltam' ? a.falta.length > 0 : true;
+        st.sel[n.ID] = st.fixo ? true : st.modelo === 'atraso' ? a.pend : st.modelo === 'faltam' ? a.falta.length > 0 : true;
       });
-      soIds = null;
       st.intro = mvIntroPadrao(st.modelo, st.vend); st.textoEd = null;
     }
     function texto(){ return st.textoEd != null ? st.textoEd : mvTexto(st); }
@@ -2603,7 +2614,7 @@ td.nw{white-space:nowrap}
       var t = texto(), len = encodeURIComponent(t).length, hora = horarioCutucar() || DEMO;
       $('mvBody').innerHTML =
         '<div class="mv-grid"><div class="mv-cfg">' +
-          '<div class="mv-l">Vendedor <span class="hint">· negócios que estão na tela</span></div><div class="mv-vs">' +
+          '<div class="mv-l">Vendedor <span class="hint">· '+(st.fixo ? 'mensagem só deste negócio' : 'negócios dele que estão na tela')+'</span></div><div class="mv-vs">' +
             st.vends.map(function(v){ var q = st.pauta.filter(function(n){ return n.Vendedor === v; }).length;
               return '<button type="button" class="mv-v'+(v === st.vend ? ' on' : '')+'" data-v="'+esc(v)+'">'+esc(v)+' <span>'+q+'</span>'+(S.mvEnviados[v] ? ' ✓' : '')+'</button>'; }).join('') + '</div>' +
           '<div class="mv-l">Modelo de mensagem</div><div class="mv-mods">' +
