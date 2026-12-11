@@ -239,6 +239,14 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .eg .need{border-color:#f79009!important;background:#fff8ed}
 .eg label .falta{color:#b54708;font-weight:700;margin-left:4px}
 .neg-modal .dirtybar{flex:none;position:static;padding:10px 20px}
+/* ---- v19 (POC): Dados do negócio com rótulo ao lado do valor ---- */
+.nm-dados .eg{gap:8px 14px}
+.nm-dados .eg>div{display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:8px;align-items:center}
+.nm-dados .eg>div>label{margin:0;line-height:1.2}
+.nm-dados .eg>div>:not(label){grid-column:2}
+.nm-dados .eg>div>label[for=pf_Obs]{align-self:start;padding-top:9px}
+.nm-dados .eg .fone-a{margin-top:2px}
+@media (max-width:700px){.nm-dados .eg{grid-template-columns:1fr}}
 @media (max-width:900px){.overlay.neg-ov{padding:0}.modal.neg-modal{width:100vw;height:100vh;max-width:none;border-radius:0}.nm-grid{grid-template-columns:1fr}.nm-head{padding:12px 14px}.nm-body{padding:12px 14px}.nm-fix{padding:10px 14px 0;max-height:38vh}}
 /* ---- v5: desempenho por vendedor, janela larga com contatos em lista ---- */
 .perf{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px}
@@ -1578,8 +1586,8 @@ td.nw{white-space:nowrap}
         fld('Modelo', 'Modelo', '<select id="pf_Modelo" data-f="Modelo"></select>') +
         fld('Tipo', 'Tipo', sel('Tipo', L.tipos, 'Selecione')) +
         fld('Valor', 'Valor (R$)', inp('Valor', 'number', ' min="0" step="1000"')) +
-        fld('PrevisaoFechamento', 'Previsão de fechamento', inp('PrevisaoFechamento', 'date')) +
-        fld('Descricao', 'Descrição do equipamento / acessório', inp('Descricao'), true) +
+        fld('PrevisaoFechamento', 'Previsão fechamento', inp('PrevisaoFechamento', 'date')) +
+        fld('Descricao', 'Descrição', inp('Descricao', 'text', ' placeholder="Equipamento / acessório"'), true) +
         fld('Obs', 'Observações', '<textarea id="pf_Obs" data-f="Obs" rows="5" placeholder="Anotações gerais sobre o negócio">'+esc(n.Obs||'')+'</textarea>', true) +
       '</div></section>';
 
