@@ -885,10 +885,11 @@ main.wide{padding-top:8px}
     var maxCell = 1; fk.forEach(function(f){ Object.keys(fabs[f].c).forEach(function(c){ maxCell = Math.max(maxCell, fabs[f].c[c].v); }); });
     var PF_CORES = ['#2b6cb0','#e08a00','#2e9b52','#8a4fbf','#d0457a','#0f7c8c','#7a5c2e','#5b6b2e','#c2571a','#475467'];
     function cor(f){ return f.charAt(0) === '(' ? '#98a2b3' : PF_CORES[fk.indexOf(f) % PF_CORES.length]; }
+    function vc(v){ return valorCurto(v).replace('R$ ', ''); }
     function cell(o, f, forte){
       if (!o || !o.q) return '<td class="pf-c pf-0">·</td>';
       var a = Math.min(1, o.v / maxCell), bg = o.v ? 'rgba(43,108,176,' + (0.08 + a * 0.42).toFixed(2) + ')' : 'transparent';
-      return '<td class="pf-c" style="background:'+bg+'" title="'+o.q+' negócio(s) · '+esc(money(o.v))+'">'+(o.v ? (forte ? '<b>'+valorCurto(o.v)+'</b>' : valorCurto(o.v)) : '<span class="sub">'+o.q+'×</span>')+'</td>';
+      return '<td class="pf-c" style="background:'+bg+'" title="'+o.q+' negócio(s) · '+esc(money(o.v))+'">'+(o.v ? (forte ? '<b>'+vc(o.v)+'</b>' : vc(o.v)) : '<span class="sub">'+o.q+'×</span>')+'</td>';
     }
 
     // gráfico de barras empilhadas por mês (só os 12 meses)
@@ -911,10 +912,10 @@ main.wide{padding-top:8px}
           return '<tr class="pf-m"><td class="pf-n">'+esc(m)+' <span class="sub">'+M.q+'</span></td>' + allCols.map(function(c){ return cell(M.c[c.k], f, false); }).join('') + '<td class="pf-c pf-t">'+money(M.v)+'</td></tr>';
         }).join('') : '');
     }).join('');
-    var foot = '<tr class="pf-tot"><td class="pf-n">Total</td>' + allCols.map(function(c){ var t = totCol[c.k]; return '<td class="pf-c">'+(t && t.v ? valorCurto(t.v) : t ? t.q + '×' : '·')+'</td>'; }).join('') + '<td class="pf-c pf-t">'+money(tot.v)+'</td></tr>';
+    var foot = '<tr class="pf-tot"><td class="pf-n">Total</td>' + allCols.map(function(c){ var t = totCol[c.k]; return '<td class="pf-c">'+(t && t.v ? vc(t.v) : t ? t.q + '×' : '·')+'</td>'; }).join('') + '<td class="pf-c pf-t">'+money(tot.v)+'</td></tr>';
 
     box.innerHTML =
-      '<div class="pf-h"><h2>Fabricantes e modelos × previsão de fechamento</h2>' +
+      '<div class="pf-h"><h2>Fabricantes e modelos × previsão de fechamento <span class="hint" style="font-weight:400">(valores em R$)</span></h2>' +
         '<div class="seg" id="pfModo">' + [['aberto','Em aberto'],['fechado','Fechados'],['todos','Todos']].map(function(o){ return '<button type="button" data-m="'+o[0]+'"'+(st.modo === o[0] ? ' class="on"' : '')+'>'+o[1]+'</button>'; }).join('') + '</div>' +
         '<span class="hint">'+tot.q+' negócio(s) · '+money(tot.v)+' · mês da previsão de fechamento</span>' +
         '<span class="pf-acts"><a href="#" data-pfall="1">abrir todos</a> · <a href="#" data-pfall="0">fechar todos</a></span></div>' +
