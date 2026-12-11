@@ -239,6 +239,42 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .eg .need{border-color:#f79009!important;background:#fff8ed}
 .eg label .falta{color:#b54708;font-weight:700;margin-left:4px}
 .neg-modal .dirtybar{flex:none;position:static;padding:10px 20px}
+/* ---- v22 (POC): mensagem ao vendedor ---- */
+#overlay{z-index:30}
+.modal.mv-modal{max-width:1180px;width:96vw}
+.mv-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}.mv-top h2{margin:0}.mv-help{margin-left:auto;font-size:13px}
+.mv-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px}
+@media(max-width:860px){.mv-grid{grid-template-columns:1fr}}
+.mv-l{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin:12px 0 6px;display:flex;gap:6px;align-items:baseline}
+.mv-l .hint{text-transform:none;font-weight:400;letter-spacing:0}.mv-sa{margin-left:auto;text-transform:none;font-weight:400;font-size:12.5px}
+.mv-vs{display:flex;flex-wrap:wrap;gap:6px}
+.mv-v{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:13.5px;cursor:pointer}
+.mv-v span{background:var(--gray-bg);border-radius:999px;padding:0 7px;font-size:12px;margin-left:2px}
+.mv-v.on{border-color:#25d366;background:#effcf3;font-weight:600}
+.mv-mods{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mv-mod{border:1px solid var(--line);border-radius:8px;padding:7px 9px;cursor:pointer;font-size:12.5px;color:var(--muted);background:#fff;text-align:left;line-height:1.3}
+.mv-mod b{display:block;font-size:13.5px;color:var(--text)}.mv-mod.on{border-color:#25d366;background:#effcf3;box-shadow:0 0 0 2px rgba(37,211,102,.18)}
+.mv-list{border:1px solid var(--line);border-radius:8px;max-height:230px;overflow:auto}
+.mv-it{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border-bottom:1px solid var(--line);font-size:13.5px;cursor:pointer}
+.mv-it:last-child{border-bottom:0}.mv-it:hover{background:#f6f9fc}.mv-it input,.mv-reg input{width:auto;height:auto;flex:none;margin:3px 0 0;padding:0}
+.mv-reg{display:flex!important;gap:8px;align-items:flex-start}
+.mv-it-t{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.mv-it-t .sub{width:100%;margin:0}
+.mv-tag{font-size:11.5px;border-radius:6px;padding:1px 6px;background:var(--gray-bg);color:var(--gray)}.mv-tag.p{background:#fff1e6;color:#b54708}
+.mv-cfg textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;resize:vertical}
+.mv-reg{display:block;font-size:13.5px;margin-top:10px}.mv-reg .hint{font-size:12px}
+.mv-prev{display:flex;flex-direction:column;min-height:0}
+.wa-head{display:flex;align-items:center;gap:10px;background:#075e54;color:#fff;padding:8px 12px;border-radius:10px 10px 0 0;font-weight:600}
+.wa-av{width:34px;height:34px;border-radius:50%;background:#dfe5e7;color:#075e54;display:flex;align-items:center;justify-content:center;font-weight:700}
+.wa-sub{font-size:12px;font-weight:400;opacity:.85}.wa-ed{margin-left:auto;color:#d9fdd3;font-size:12.5px;font-weight:400}
+.wa-chat{background:#efeae2;border-radius:0 0 10px 10px;padding:14px;flex:1;min-height:320px;max-height:58vh;overflow:auto}
+.wa-bub{background:#d9fdd3;border-radius:8px 0 8px 8px;padding:8px 10px 18px;font-size:14px;line-height:1.42;box-shadow:0 1px 1px rgba(0,0,0,.12);margin-left:auto;max-width:96%;position:relative;overflow-wrap:anywhere}
+.wa-bub code{font-size:12px;background:rgba(0,0,0,.06);border-radius:4px;padding:0 4px}
+.wa-h{position:absolute;right:8px;bottom:3px;font-size:11px;color:#667781}
+.wa-chat textarea{width:100%;height:100%;min-height:300px;border:0;border-radius:8px;padding:10px;font-family:inherit;font-size:14px}
+.mv-info{font-size:12px;color:var(--muted);margin-top:6px}
+.mv-foot{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:16px}.mv-foot .hint{margin-right:auto;color:#b54708}
+.btn.mv-send{background:#25d366;border-color:#25d366;color:#fff;font-weight:600}.btn.mv-send:disabled{background:#c9d1d9;border-color:#c9d1d9;cursor:not-allowed}
+.btn.mv-btn{border-color:#25d366;color:#128c4b;font-weight:600}
 /* ---- v20: telas de cadastro no padrão de lista ---- */
 .neg-head .lv-r{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .neg-head select.on{border-color:var(--brand-2);background:#f3f8fd}
@@ -427,6 +463,7 @@ td.nw{white-space:nowrap}
     </nav>
     <div class="userbox">
       <span id="userName"></span>
+      <button id="btnAjuda" type="button" title="Como usar o sistema (abre em outra janela)">❓ Ajuda</button>
       <button id="btnSenha" type="button">Senha</button>
       <button id="btnSair" type="button">Sair</button>
     </div>
@@ -642,6 +679,16 @@ td.nw{white-space:nowrap}
 
   $('btnSair').addEventListener('click', function(){ var t = S.token, aid = TRACK.id, tel = trackTake(); TRACK.id = null; logoutLocal(); if (!DEMO) run('api_logout', t, aid, tel).catch(function(){}); });
   $('btnSenha').addEventListener('click', openSenha);
+  // v22: ajuda "Como usar" em outra janela, já no assunto da tela atual
+  function abrirAjuda(sec){
+    var w = window.open('ajuda.html#' + (sec || 'inicio'), 'nrsAjuda', 'width=1040,height=820,scrollbars=yes,resizable=yes');
+    if (w) w.focus(); else location.href = 'ajuda.html#' + (sec || 'inicio');
+  }
+  $('btnAjuda').addEventListener('click', function(){
+    var sec = $('mvBody') ? 'mensagem' : ($('negOv') && !$('negOv').classList.contains('hidden')) ? 'janela' : (typeof currentView === 'string' && currentView ? currentView : 'inicio');
+    abrirAjuda(sec);
+  });
+  document.addEventListener('click', function(ev){ var a = ev.target.closest('[data-ajuda]'); if (a) { ev.preventDefault(); abrirAjuda(a.getAttribute('data-ajuda')); } });
 
   // ------------------------------------------------------------ app
   // Cache local: a tela abre na hora com os últimos dados e atualiza em segundo plano.
@@ -829,9 +876,10 @@ td.nw{white-space:nowrap}
       'Me responde com a novidade, por favor. Obrigado!';
   }
   function cutucar(n){
-    if (!horarioCutucar()) { toast('Cutucar só das 8h às 18h.', true); return; }
-    var d = foneDig(foneVend(n.Vendedor)); if (d.length < 10) return;
-    window.open('https://wa.me/55' + d + '?text=' + encodeURIComponent(cutucarTexto(n)), '_blank', 'noopener');
+    // v22: abre a janela de mensagem com este negócio marcado (e os outros do vendedor que estão na tela, desmarcados)
+    var p = ($('tbody') ? visibleRows(baseRows()) : []).filter(function(x){ return x.Vendedor === n.Vendedor && x.ID !== n.ID; });
+    var nn = S.negocios.filter(function(x){ return x.ID === n.ID; })[0] || n;
+    openMsgVend([nn].concat(p), n.Vendedor, [n.ID]);
   }
   function nq(q){ return q + (q === 1 ? ' negócio' : ' negócios'); }
   function sumV(a){ return a.reduce(function(t,n){ return t + (Number(n.Valor)||0); }, 0); }
@@ -908,6 +956,7 @@ td.nw{white-space:nowrap}
         '<button class="btn small" id="fClear">Limpar</button>' +
         '<span class="help" title="Clique num indicador para filtrar · clique no cabeçalho da coluna para ordenar · ↑ ↓ navegam na lista · Ctrl+S salva">?</span>' +
         '<button class="btn small" id="btnXls" style="margin-left:auto" title="Baixa a lista como está na tela (filtros, indicador e ordenação) em planilha .xlsx">⤓ <span class="xl-l">Exportar para </span>Excel</button>' +
+        (seesAll() ? '<button class="btn small mv-btn" id="btnMsgV" title="Monta mensagens de WhatsApp para os vendedores com os negócios que estão na tela">📲 Mensagem ao vendedor</button>' : '') +
         '<button class="btn primary" id="btnNovo">+ Novo negócio</button>' +
       '</div>' +
       '<div class="sit-block" id="fSits" role="group" aria-label="Situações"></div>' +
@@ -949,6 +998,7 @@ td.nw{white-space:nowrap}
     $('fClear').addEventListener('click', function(){ S.filtros = f = { q:'', vendedor:'', fabricante:'', sits:null }; S.kpi = ''; renderLista(); });
     $('btnNovo').addEventListener('click', function(){ selectRow('novo'); });
     $('btnXls').addEventListener('click', exportExcel);
+    if ($('btnMsgV')) $('btnMsgV').addEventListener('click', function(){ openMsgVend(visibleRows(baseRows()), S.filtros.vendedor); });
     $('tbody').addEventListener('click', function(ev){ var tr = ev.target.closest('tr[data-id]'); if (tr) selectRow(tr.getAttribute('data-id')); });
     document.querySelector('#split thead').addEventListener('click', function(ev){
       var th = ev.target.closest('th[data-k]'); if (!th) return;
@@ -1794,6 +1844,7 @@ td.nw{white-space:nowrap}
 
   document.addEventListener('keydown', function(ev){
     if (currentView !== 'negocios' || $('modalRoot').innerHTML) return;
+    if (ev.key === 'Escape' && $('overlay')) return; // v22: janela por cima (ex.: mensagem ao vendedor) fecha primeiro
     if (ev.key === 'Escape' && $('negOv') && !$('negOv').classList.contains('hidden')) { closePanel(); return; }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's' && S.draft) { ev.preventDefault(); if (isDirty()) savePanel(); return; }
     var tag = (document.activeElement && document.activeElement.tagName) || '';
@@ -2436,6 +2487,208 @@ td.nw{white-space:nowrap}
     });
     info();
     if (!email) $('rsUser').focus(); else $('rsNova').focus();
+  }
+
+  // ------------------------------------------------------------ POC v22: mensagem ao vendedor (modelos por situação, WhatsApp)
+  var SIT_EMO = { 'PROSPECÇÃO':'⚪', 'INTENÇÃO DE COMPRA':'🔵', 'PROPOSTA ENVIADA':'🟡', 'NEGOCIAÇÃO':'🟢', 'FECHADA':'🔴', 'FATURADA':'🟣', 'SUSPENSA':'⏸️', 'PERDIDA':'⚫', 'SEM INTERESSE':'⚫' };
+  var SIT_PERG = {
+    'PROSPECÇÃO': 'Já conseguiu falar com o cliente? Qual o interesse dele?',
+    'INTENÇÃO DE COMPRA': 'Já dá para mandar proposta? O que o cliente precisa (modelo, prazo, pagamento)?',
+    'PROPOSTA ENVIADA': 'O cliente deu retorno da proposta? Qual a chance de fechar?',
+    'NEGOCIAÇÃO': 'Como está a negociação? O que falta para fechar?',
+    'SUSPENSA': 'Segue suspenso? Tem previsão de retomar?',
+    'FECHADA': 'Já tem data de faturamento e entrega?',
+    'FATURADA': 'A entrega foi feita? Cliente satisfeito?'
+  };
+  var MV_MODELOS = [
+    { k:'rotina', nome:'Rotina do dia', desc:'Uma pergunta por negócio, pela situação e pelos alertas' },
+    { k:'atraso', nome:'Cobrar pendências', desc:'Só previsão vencida, retorno atrasado ou 15+ dias sem notícia' },
+    { k:'curto', nome:'Resumo curto', desc:'Uma linha por negócio, para listas longas' },
+    { k:'faltam', nome:'Completar cadastro', desc:'Pede valor, previsão e equipamento que faltam' }
+  ];
+  function ddmm(iso){ var m = String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2] : '—'; }
+  function valorCurto(v){ var n = Number(v); if (!n) return ''; return n >= 1e6 ? 'R$ ' + String(Math.round(n / 1e5) / 10).replace('.', ',') + ' mi' : 'R$ ' + Math.round(n / 1000) + ' mil'; }
+  function saudacao(){ var h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
+  function proxDiaUtil(){ var d = new Date(); do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+
+  /** Lê o negócio e decide o que perguntar ao vendedor (alertas têm prioridade sobre a situação). */
+  function mvAnalise(n){
+    var u = S.ultimos[n.ID] || null, hoje = today(), open = isOpen(n), dias = lastContactDays(n);
+    var prev = parseISO(n.PrevisaoFechamento), ret = u && u.retorno ? parseISO(u.retorno) : null;
+    var a = { alertas: [], pergunta: '', falta: [], tag: '', pend: false };
+    if (open && ret && ret < hoje) { a.alertas.push('⏰ Retorno combinado para ' + ddmm(u.retorno) + (u.proximo ? ': _' + u.proximo + '_' : '')); a.pergunta = 'Isso foi feito? Como ficou?'; a.curta = 'Combinado p/ ' + ddmm(u.retorno) + (u.proximo ? ' (' + u.proximo + ')' : '') + ': foi feito? Como ficou?'; a.tag = 'retorno atrasado'; }
+    if (open && prev && prev < hoje) { a.alertas.push('⚠️ Previsão de fechamento vencida (' + ddmm(n.PrevisaoFechamento) + ')'); a.pergunta = a.pergunta || 'Qual a nova data prevista? Ou o negócio caiu?'; a.curta = a.curta || 'Previsão ' + ddmm(n.PrevisaoFechamento) + ' venceu: qual a nova data? Ou caiu?'; a.tag = a.tag || 'previsão vencida'; }
+    if (open && (dias === null || dias > 15)) { a.alertas.push(dias === null ? '⏳ Nenhum contato registrado ainda' : '⏳ Sem notícia há ' + dias + ' dias'); a.tag = a.tag || (dias === null ? 'sem contato' : dias + ' dias sem notícia'); }
+    a.pend = a.alertas.length > 0;
+    var base = (sitU(n) === 'NEGOCIAÇÃO' && prev && prev >= hoje) ? 'Como está a negociação? A previsão de ' + ddmm(n.PrevisaoFechamento) + ' se mantém?' : (SIT_PERG[sitU(n)] || 'Qual a novidade deste negócio?');
+    a.pergunta = a.pergunta || base;
+    if (!Number(n.Valor)) a.falta.push('valor');
+    if (open && !n.PrevisaoFechamento) a.falta.push('previsão de fechamento');
+    if (!n.Fabricante || !n.Modelo) a.falta.push('equipamento');
+    a.tag = a.tag || (a.falta.length ? 'falta ' + a.falta.join(', ') : '');
+    return a;
+  }
+
+  function mvIntroPadrao(k, vend){
+    var nome = String(vend || '').split(' ')[0], s = saudacao() + ', ' + nome + '! 👋\n';
+    if (k === 'atraso') return s + 'Tenho alguns negócios seus parados no sistema e preciso atualizar hoje. Me responde pelo número de cada item, por favor:';
+    if (k === 'curto') return s + 'Status rápido destes, por favor (responda pelo número):';
+    if (k === 'faltam') return s + 'Alguns negócios estão com o cadastro incompleto. Me passa o que falta, por favor:';
+    return s + 'Preciso de uma atualização dos seus negócios. Me responde pelo número de cada item, por favor:';
+  }
+
+  /** Monta o texto no formato do WhatsApp (*negrito*, _itálico_). */
+  function mvTexto(st){
+    var itens = st.pauta.filter(function(n){ return n.Vendedor === st.vend && st.sel[n.ID]; });
+    var out = [st.intro.trim(), ''];
+    itens.forEach(function(n, i){
+      var a = mvAnalise(n), u = S.ultimos[n.ID], eq = [n.Fabricante, n.Modelo].filter(Boolean).join(' '), num = i + 1;
+      var emo = SIT_EMO[sitU(n)] || '⚪';
+      if (st.modelo === 'curto') {
+        out.push('*' + num + ') ' + n.Cliente + '* ' + emo + ' ' + [valorCurto(n.Valor), n.PrevisaoFechamento ? 'prev. ' + ddmm(n.PrevisaoFechamento) : ''].filter(Boolean).join(' · '));
+        out.push('    👉 _' + (a.curta || a.pergunta) + '_');
+        return;
+      }
+      out.push('*' + num + ') ' + n.Cliente + '*' + (n.Cidade ? ' — ' + n.Cidade : '') + '  `' + n.ID + '`');
+      out.push(emo + ' ' + (n.Situacao || '—') + [eq, Number(n.Valor) ? money(n.Valor) : ''].filter(Boolean).map(function(x){ return ' · ' + x; }).join(''));
+      out.push('📅 Previsão ' + (n.PrevisaoFechamento ? ddmm(n.PrevisaoFechamento) : '—') + ' · Último contato ' + (u ? ddmm(u.dataHora) + (u.meio ? ' (' + u.meio + ')' : '') : '—'));
+      if (st.modelo === 'faltam') {
+        out.push('👉 *Me passa: ' + (a.falta.length ? a.falta.join(', ') : 'alguma novidade') + '*');
+      } else {
+        a.alertas.forEach(function(x){ out.push(x); });
+        out.push('👉 *' + a.pergunta + '*');
+        if (a.falta.length) out.push('📝 _Falta no cadastro: ' + a.falta.join(', ') + '_');
+      }
+      out.push('');
+    });
+    if (st.modelo === 'curto') out.push('');
+    out.push('_Responda assim:_ *1* - sua resposta / *2* - …');
+    out.push('Obrigado! 🙏');
+    if (S.user && S.user.nome) out.push('— *' + S.user.nome + '*');
+    return out.join('\n');
+  }
+
+  /** Prévia: aplica a formatação do WhatsApp no HTML. */
+  function waFmt(t){
+    return esc(t)
+      .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+      .replace(/\*([^*\n]+)\*/g, '<b>$1</b>')
+      .replace(/(^|[\s(])_([^_\n]+)_(?=[\s.,!?:)]|$)/gm, '$1<i>$2</i>')
+      .replace(/~([^~\n]+)~/g, '<s>$1</s>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function openMsgVend(pauta, vend, soIds){
+    pauta = pauta.filter(function(n){ return n.Vendedor; });
+    if (!pauta.length) { toast('Nenhum negócio na lista para montar a mensagem.', true); return; }
+    S.mvEnviados = S.mvEnviados || {};
+    var vends = []; pauta.forEach(function(n){ if (vends.indexOf(n.Vendedor) === -1) vends.push(n.Vendedor); });
+    var st = { pauta: pauta, vends: vends, vend: vend && vends.indexOf(vend) !== -1 ? vend : vends[0], modelo: 'rotina', sel: {}, intro: '', textoEd: null, reg: true };
+
+    function marcar(){
+      st.sel = {};
+      st.pauta.forEach(function(n){
+        if (n.Vendedor !== st.vend) return;
+        var a = mvAnalise(n);
+        st.sel[n.ID] = soIds ? soIds.indexOf(n.ID) !== -1 : st.modelo === 'atraso' ? a.pend : st.modelo === 'faltam' ? a.falta.length > 0 : true;
+      });
+      soIds = null;
+      st.intro = mvIntroPadrao(st.modelo, st.vend); st.textoEd = null;
+    }
+    function texto(){ return st.textoEd != null ? st.textoEd : mvTexto(st); }
+    function qtdSel(){ return Object.keys(st.sel).filter(function(k){ return st.sel[k]; }).length; }
+
+    function render(){
+      var fone = foneDig(foneVend(st.vend)), itens = st.pauta.filter(function(n){ return n.Vendedor === st.vend; });
+      var t = texto(), len = encodeURIComponent(t).length, hora = horarioCutucar() || DEMO;
+      $('mvBody').innerHTML =
+        '<div class="mv-grid"><div class="mv-cfg">' +
+          '<div class="mv-l">Vendedor <span class="hint">· negócios que estão na tela</span></div><div class="mv-vs">' +
+            st.vends.map(function(v){ var q = st.pauta.filter(function(n){ return n.Vendedor === v; }).length;
+              return '<button type="button" class="mv-v'+(v === st.vend ? ' on' : '')+'" data-v="'+esc(v)+'">'+esc(v)+' <span>'+q+'</span>'+(S.mvEnviados[v] ? ' ✓' : '')+'</button>'; }).join('') + '</div>' +
+          '<div class="mv-l">Modelo de mensagem</div><div class="mv-mods">' +
+            MV_MODELOS.map(function(m){ return '<button type="button" class="mv-mod'+(m.k === st.modelo ? ' on' : '')+'" data-m="'+m.k+'"><b>'+esc(m.nome)+'</b>'+esc(m.desc)+'</button>'; }).join('') + '</div>' +
+          '<div class="mv-l">Negócios na mensagem <span class="hint">· '+qtdSel()+' de '+itens.length+'</span><span class="mv-sa"><a href="#" data-sa="1">todos</a> · <a href="#" data-sa="0">nenhum</a></span></div>' +
+          '<div class="mv-list">' + itens.map(function(n){ var a = mvAnalise(n);
+            return '<label class="mv-it"><input type="checkbox" data-id="'+esc(n.ID)+'"'+(st.sel[n.ID] ? ' checked' : '')+'><span class="mv-it-t"><b>'+esc(n.Cliente)+'</b> '+badge(n.Situacao)+
+              '<span class="sub">'+esc([n.ID, valorCurto(n.Valor), n.PrevisaoFechamento ? 'prev. ' + ddmm(n.PrevisaoFechamento) : ''].filter(Boolean).join(' · '))+'</span>'+
+              (a.tag ? '<span class="mv-tag'+(a.pend ? ' p' : '')+'">'+esc(a.tag)+'</span>' : '')+'</span></label>'; }).join('') + '</div>' +
+          '<div class="mv-l">Abertura</div><textarea id="mvIntro" rows="3">'+esc(st.intro)+'</textarea>' +
+          '<label class="mv-reg"><input type="checkbox" id="mvReg"'+(st.reg ? ' checked' : '')+'><span>Registrar no histórico de cada negócio <span class="hint">(contato "WhatsApp", próximo passo "Aguardar resposta do vendedor", retorno '+ddmm(proxDiaUtil())+')</span></span></label>' +
+        '</div><div class="mv-prev">' +
+          '<div class="wa-head"><span class="wa-av">'+esc(String(st.vend).charAt(0))+'</span><div>'+esc(st.vend)+'<div class="wa-sub">'+(fone.length >= 10 ? '+55 '+esc(foneVend(st.vend)) : 'sem WhatsApp cadastrado')+'</div></div>' +
+            '<a href="#" id="mvEdit" class="wa-ed">'+(st.textoEd != null ? '↺ voltar ao modelo' : '✏️ ajustar texto')+'</a></div>' +
+          '<div class="wa-chat">' + (st.textoEd != null ? '<textarea id="mvTxt">'+esc(t)+'</textarea>' : '<div class="wa-bub">'+waFmt(t)+'<span class="wa-h">'+new Date().toTimeString().slice(0,5)+' ✓✓</span></div>') + '</div>' +
+          '<div class="mv-info">'+t.length+' caracteres'+(len > 6000 ? ' · <b style="color:var(--red)">longa demais para o link do WhatsApp — use "Resumo curto" ou divida</b>' : '')+
+            (fone.length < 10 ? ' · <span style="color:#b54708">sem número: o WhatsApp vai pedir para escolher o contato</span>' : '')+'</div>' +
+        '</div></div>';
+      $('mvSend').disabled = !qtdSel() || !hora || len > 6000;
+      $('mvSend').title = !hora ? 'Liberado das 8h às 18h' : '';
+      $('mvHora').textContent = hora ? (DEMO && !horarioCutucar() ? 'Demonstração: fora do horário (8h–18h) o envio fica bloqueado' : '') : 'Envio liberado das 8h às 18h';
+      var nx = st.vends.filter(function(v){ return !S.mvEnviados[v] && v !== st.vend; });
+      $('mvNext').classList.toggle('hidden', !nx.length);
+    }
+
+    openModal('<div class="mv-top"><h2>📲 Mensagem ao vendedor</h2><span class="hint">Enviando como <b>'+esc((S.user && S.user.nome) || '')+'</b> · a mensagem é montada com os dados dos negócios; o envio é feito por você no WhatsApp.</span><a href="#" class="mv-help" data-ajuda="mensagem">❓ Como usar</a></div>' +
+      '<div id="mvBody"></div>' +
+      '<div class="mv-foot"><span class="hint" id="mvHora"></span><button class="btn" id="mvClose">Fechar</button><button class="btn" id="mvCopy">Copiar texto</button>' +
+      '<button class="btn" id="mvNext">Próximo vendedor ›</button><button class="btn primary mv-send" id="mvSend">Abrir no WhatsApp</button></div>');
+    document.querySelector('#modalRoot .modal').classList.add('mv-modal');
+    marcar(); render();
+
+    var body = $('mvBody');
+    body.addEventListener('click', function(ev){
+      var b;
+      if ((b = ev.target.closest('[data-v]'))) { st.vend = b.getAttribute('data-v'); marcar(); render(); return; }
+      if ((b = ev.target.closest('[data-m]'))) { st.modelo = b.getAttribute('data-m'); marcar(); render(); return; }
+      if ((b = ev.target.closest('[data-sa]'))) { ev.preventDefault(); var on = b.getAttribute('data-sa') === '1'; Object.keys(st.sel).forEach(function(k){ st.sel[k] = on; }); st.textoEd = null; render(); return; }
+      if (ev.target.id === 'mvEdit') { ev.preventDefault(); st.textoEd = st.textoEd != null ? null : mvTexto(st); render(); if ($('mvTxt')) $('mvTxt').focus(); }
+    });
+    body.addEventListener('change', function(ev){
+      var id = ev.target.getAttribute('data-id');
+      if (id) { st.sel[id] = ev.target.checked; st.textoEd = null; render(); }
+      if (ev.target.id === 'mvReg') st.reg = ev.target.checked;
+    });
+    body.addEventListener('input', function(ev){
+      if (ev.target.id === 'mvIntro') { st.intro = ev.target.value; var p = ev.target.selectionStart; render(); var e = $('mvIntro'); e.focus(); e.selectionStart = e.selectionEnd = p; }
+      if (ev.target.id === 'mvTxt') st.textoEd = ev.target.value;
+    });
+    $('mvClose').addEventListener('click', closeModal);
+    $('mvCopy').addEventListener('click', function(){
+      var t = texto();
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ toast('Texto copiado. Cole no WhatsApp do vendedor.'); })
+        .catch(function(){ toast('Não consegui copiar automaticamente.', true); });
+    });
+    $('mvNext').addEventListener('click', function(){ var nx = st.vends.filter(function(v){ return !S.mvEnviados[v] && v !== st.vend; }); if (nx.length) { st.vend = nx[0]; marcar(); render(); } });
+    $('mvSend').addEventListener('click', function(){
+      var t = texto(), fone = foneDig(foneVend(st.vend));
+      window.open('https://wa.me/' + (fone.length >= 10 ? '55' + fone : '') + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
+      S.mvEnviados[st.vend] = true;
+      var ids = Object.keys(st.sel).filter(function(k){ return st.sel[k]; });
+      var depois = function(){ if (!$('mvBody')) return; var nx = st.vends.filter(function(v){ return !S.mvEnviados[v]; }); if (nx.length) { st.vend = nx[0]; marcar(); } render(); };
+      if (st.reg) mvRegistrar(ids, st, depois); else depois();
+    });
+  }
+
+  /** Depois de abrir o WhatsApp: um contato por negócio, para saber que está "aguardando resposta". */
+  function mvRegistrar(ids, st, done){
+    var ret = proxDiaUtil(), dh = nowLocal(), feitos = 0;
+    $('mvSend').disabled = true; $('mvHora').textContent = 'Registrando no histórico…';
+    ids.reduce(function(p, id){
+      return p.then(function(){
+        var n = S.negocios.filter(function(x){ return x.ID === id; })[0]; if (!n) return;
+        var a = mvAnalise(n);
+        var d = { NegocioID: id, Meio: 'WhatsApp', DataHora: dh, Resumo: 'Pedido de atualização enviado por ' + ((S.user && S.user.nome) || 'usuário') + ' ao vendedor, por WhatsApp: ' + a.pergunta, ProximoPasso: 'Aguardar resposta do vendedor', DataRetorno: ret };
+        return run('api_addContato', S.token, d).then(function(){
+          var prev = S.ultimos[id];
+          S.ultimos[id] = { dataHora: dh, meio: 'WhatsApp', qtd: (prev ? prev.qtd : 0) + 1, retorno: ret, proximo: d.ProximoPasso };
+          feitos++;
+        });
+      });
+    }, Promise.resolve()).then(function(){
+      toast('Registrado em ' + feitos + ' negócio(s): aguardando resposta de ' + st.vend + '.');
+    }).catch(function(e){ toast('Registrei ' + feitos + ' de ' + ids.length + ': ' + e.message, true); })
+      .then(function(){ writeCache({ user:S.user, listas:S.listas, negocios:S.negocios, ultimos:S.ultimos }); refreshList(); done(); });
   }
 
   // ------------------------------------------------------------ modal

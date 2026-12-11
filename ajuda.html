@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como usar · Negócios RS</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--text:#1d2433;--muted:#667085;--line:#e3e7ee;--brand:#1f4e78;--brand-2:#2b6cb0;--wa:#25d366}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.55}
+header{background:var(--brand);color:#fff;padding:0 20px;height:56px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:2}
+header b{font-size:17px}header span{color:#d6e4f0;font-size:13.5px}
+header input{margin-left:auto;border:0;border-radius:8px;padding:7px 12px;width:240px;max-width:40vw;font:inherit;font-size:14px}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;max-width:1080px;margin:0 auto;padding:20px}
+nav{position:sticky;top:76px;align-self:start;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
+nav a{display:block;padding:6px 10px;border-radius:7px;color:var(--text);text-decoration:none;font-size:14px}
+nav a:hover{background:#eef4fb}nav a.on{background:#e3eefa;color:var(--brand);font-weight:600}
+nav .grp{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:10px 10px 4px}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 22px;margin-bottom:16px}
+section.hide{display:none}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:19px;margin:0 0 10px;color:var(--brand)}h3{font-size:15.5px;margin:16px 0 6px}
+p{margin:6px 0}ol,ul{margin:6px 0;padding-left:22px}li{margin:4px 0}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 7px;font-size:13px;background:#f8fafc;white-space:nowrap}
+.btn{display:inline-block;border-radius:7px;padding:1px 9px;font-size:13px;font-weight:600;white-space:nowrap;border:1px solid var(--line);background:#fff}
+.btn.p{background:var(--brand-2);color:#fff;border-color:var(--brand-2)}.btn.wa{background:var(--wa);color:#fff;border-color:var(--wa)}
+.dica{background:#effcf3;border-left:4px solid var(--wa);border-radius:6px;padding:8px 12px;margin:10px 0;font-size:14px}
+.aviso{background:#fff8ed;border-left:4px solid #f79009;border-radius:6px;padding:8px 12px;margin:10px 0;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}th,td{border-bottom:1px solid var(--line);text-align:left;padding:6px 8px;vertical-align:top}th{background:#f8fafc;font-size:13px}
+.passos{counter-reset:p;list-style:none;padding:0}
+.passos li{counter-increment:p;position:relative;padding:8px 10px 8px 46px;border:1px solid var(--line);border-radius:8px;margin:8px 0;background:#fcfdff}
+.passos li::before{content:counter(p);position:absolute;left:10px;top:8px;width:26px;height:26px;border-radius:50%;background:var(--brand-2);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13.5px}
+.wa-bub{background:#d9fdd3;border-radius:8px 0 8px 8px;padding:10px 12px;font-size:14px;max-width:460px;box-shadow:0 1px 1px rgba(0,0,0,.12);white-space:pre-line;margin:8px 0 8px auto}
+.wa-chat{background:#efeae2;border-radius:10px;padding:12px}
+code{background:#eef1f5;border-radius:4px;padding:0 4px;font-size:13px}
+.vazio{color:var(--muted);text-align:center;padding:30px}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}nav{position:static}header input{width:150px}}
+@media print{header,nav{display:none}.wrap{display:block}section{break-inside:avoid;border:0}}
+</style>
+</head>
+<body>
+<header><b>❓ Como usar</b><span>Negócios RS</span><input type="search" id="q" placeholder="Procurar na ajuda…" aria-label="Procurar na ajuda"></header>
+<div class="wrap">
+<nav id="menu">
+  <a href="#inicio">Começando</a>
+  <div class="grp">Dia a dia</div>
+  <a href="#negocios">Lista de negócios</a>
+  <a href="#janela">Abrir e editar um negócio</a>
+  <a href="#contatos">Registrar contatos e retornos</a>
+  <a href="#mensagem">📲 Mensagem ao vendedor</a>
+  <a href="#rotina">Rotina diária sugerida</a>
+  <a href="#painel">Painel</a>
+  <a href="#excel">Exportar para Excel</a>
+  <div class="grp">Cadastros (Admin / Diretor)</div>
+  <a href="#vendedores">Vendedores e WhatsApp</a>
+  <a href="#maquinas">Máquinas</a>
+  <a href="#usuarios">Usuários e senhas</a>
+  <a href="#acessos">Acessos</a>
+  <div class="grp">Outros</div>
+  <a href="#perfis">Perfis: quem vê o quê</a>
+  <a href="#atalhos">Atalhos e dicas</a>
+  <a href="#problemas">Algo deu errado?</a>
+</nav>
+<main id="conteudo">
+
+<section id="inicio">
+  <h1>Começando</h1>
+  <p>O Negócios RS guarda os negócios em andamento de cada vendedor: cliente, equipamento, situação, valor, previsão de fechamento e o histórico de contatos.</p>
+  <ol>
+    <li>Abra o endereço do sistema e entre com seu <b>e-mail e senha</b>.</li>
+    <li>No topo ficam as telas (<span class="tag">Painel</span> <span class="tag">Negócios</span> e, conforme seu perfil, os cadastros), o seu nome, <span class="btn">❓ Ajuda</span>, <span class="btn">Senha</span> e <span class="btn">Sair</span>.</li>
+    <li>Para trocar sua senha, clique em <span class="btn">Senha</span>.</li>
+  </ol>
+  <div class="dica">Esta ajuda abre em outra janela: deixe-a ao lado do sistema e vá seguindo os passos. O botão <b>❓ Ajuda</b> abre já no assunto da tela em que você está.</div>
+  <p>A sessão dura até 6 horas sem uso. Depois disso, é só entrar de novo.</p>
+</section>
+
+<section id="negocios">
+  <h2>Lista de negócios</h2>
+  <p>É a tela principal. Tudo o que estiver na lista também vale para <b>Exportar para Excel</b> e para <b>📲 Mensagem ao vendedor</b>: monte a lista com os assuntos que quer tratar.</p>
+  <h3>Filtrar</h3>
+  <ul>
+    <li><b>Busca</b>: procura por cliente, telefone, cidade, modelo ou observação.</li>
+    <li><b>Vendedor</b> e <b>Fabricante</b>: listas no topo. No quadro <i>Desempenho por vendedor</i>, clicar num vendedor também filtra.</li>
+    <li><b>Situações</b>: clique para marcar ou desmarcar. <b>Ctrl+clique</b> (ou toque longo no iPad) mostra só aquela situação. Por padrão aparecem todas menos SEM INTERESSE.</li>
+    <li><b>Indicadores</b> (faixa de cartões): clique para filtrar, por exemplo <span class="tag">Previsão vencida</span>, <span class="tag">Sem contato há 15+ dias</span>, <span class="tag">Retornos atrasados</span>, <span class="tag">Cadastro incompleto</span>. Clique de novo para tirar o filtro.</li>
+    <li><span class="btn">Limpar</span> volta tudo ao padrão.</li>
+  </ul>
+  <h3>Ordenar</h3>
+  <p>Clique no cabeçalho de uma coluna (Cliente, Previsão, Valor, Próximo retorno, Último contato…). Clique de novo para inverter.</p>
+  <h3>Cores da situação</h3>
+  <p><span class="tag">⚪ Prospecção</span> <span class="tag">🔵 Intenção de compra</span> <span class="tag">🟡 Proposta enviada</span> <span class="tag">🟢 Negociação</span> <span class="tag">🔴 Fechada</span> <span class="tag">🟣 Faturada</span> <span class="tag">Suspensa / Perdida / Sem interesse</span></p>
+</section>
+
+<section id="janela">
+  <h2>Abrir e editar um negócio</h2>
+  <ol class="passos">
+    <li>Clique na linha do negócio. Abre a janela do negócio. Para criar um, use <span class="btn p">+ Novo negócio</span>.</li>
+    <li>No topo, <b>Situação</b>: clique na nova situação.</li>
+    <li>O quadro <b>O que fazer agora</b> mostra os alertas: retorno atrasado, previsão vencida, muito tempo sem contato, campos faltando (em laranja).</li>
+    <li>Em <b>Dados do negócio</b>, altere o que precisar. Os campos alterados ficam amarelos até salvar.</li>
+    <li>Clique em <span class="btn p">Salvar</span> (ou <b>Ctrl+S</b>). <span class="btn">Descartar</span> desfaz as alterações.</li>
+  </ol>
+  <ul>
+    <li><b>Telefone do cliente</b>: ao lado aparecem <b>📞 Ligar</b> e <b>WhatsApp</b>, que abrem a conversa direto com o cliente.</li>
+    <li><b>📲 Cutucar vendedor</b> (ao lado do vendedor): abre a <a href="#mensagem">Mensagem ao vendedor</a> já com este negócio marcado.</li>
+    <li>As setas <b>‹ ›</b> no canto (ou ↑ ↓ no teclado) passam para o negócio anterior ou o próximo da lista.</li>
+  </ul>
+</section>
+
+<section id="contatos">
+  <h2>Registrar contatos e retornos</h2>
+  <p>Na janela do negócio, à direita, fica <b>Contatos com o vendedor</b>.</p>
+  <ol class="passos">
+    <li>Escolha o meio: Ligação, WhatsApp, Visita, E-mail, Reunião ou Outro.</li>
+    <li>Escreva o que foi conversado (até 3 linhas).</li>
+    <li>Se combinou algo, preencha <b>Próximo passo</b> e a <b>data de retorno</b>.</li>
+    <li>Clique em <span class="btn p">Registrar</span> (ou <b>Ctrl+Enter</b>).</li>
+  </ol>
+  <div class="dica">O retorno aparece na coluna <b>Próximo retorno</b> da lista, com as etiquetas "hoje", "em Nd" ou "atrasado Nd", e entra nos indicadores <b>Retornos para hoje</b> e <b>Retornos atrasados</b>.</div>
+</section>
+
+<section id="mensagem">
+  <h2>📲 Mensagem ao vendedor (WhatsApp)</h2>
+  <p>Monta uma mensagem bonita e organizada com os dados dos negócios, com uma pergunta certa para cada um, para o vendedor responder pelo número do item. Disponível para Admin, Diretor e Gerente.</p>
+  <ol class="passos">
+    <li><b>Deixe na lista só os negócios que quer cobrar</b> (filtros, situações, indicadores), do mesmo jeito que você faz antes de ligar.</li>
+    <li>Clique em <span class="btn">📲 Mensagem ao vendedor</span>, no topo da lista de negócios.</li>
+    <li><b>Vendedor</b>: escolha de quem é a vez. Aparecem só os vendedores com negócios na lista, com a quantidade.</li>
+    <li><b>Modelo de mensagem</b>: escolha um dos quatro (veja a tabela abaixo). O modelo já marca os negócios certos.</li>
+    <li><b>Negócios na mensagem</b>: marque ou desmarque à vontade. A etiqueta laranja mostra por que o negócio precisa de atenção.</li>
+    <li><b>Abertura</b>: ajuste o texto do começo, se quiser. À direita aparece a <b>prévia exatamente como chega no WhatsApp</b>. Para mudar qualquer coisa no texto final, clique em <b>✏️ ajustar texto</b>.</li>
+    <li>Clique em <span class="btn wa">Abrir no WhatsApp</span>. Abre a conversa do vendedor com o texto pronto. <b>Confira e toque em enviar no WhatsApp</b>: o sistema não envia sozinho.</li>
+    <li>Com <b>Registrar no histórico</b> marcado, cada negócio ganha um contato "WhatsApp", com próximo passo <i>Aguardar resposta do vendedor</i> e retorno no próximo dia útil.</li>
+    <li>A janela passa para o <b>próximo vendedor</b>, e quem já recebeu fica com ✓. Repita até terminar a rodada.</li>
+  </ol>
+  <h3>Os modelos</h3>
+  <table>
+    <tr><th>Modelo</th><th>Quando usar</th><th>O que marca</th></tr>
+    <tr><td><b>Rotina do dia</b></td><td>Atualização geral da carteira</td><td>Todos os negócios do vendedor na lista</td></tr>
+    <tr><td><b>Cobrar pendências</b></td><td>Cobrar o que está parado</td><td>Previsão vencida, retorno atrasado ou 15+ dias sem notícia</td></tr>
+    <tr><td><b>Resumo curto</b></td><td>Muitos negócios; uma linha por item</td><td>Todos</td></tr>
+    <tr><td><b>Completar cadastro</b></td><td>Faltam valor, previsão ou equipamento</td><td>Só os incompletos</td></tr>
+  </table>
+  <h3>Qual pergunta vai em cada negócio</h3>
+  <table>
+    <tr><th>Caso</th><th>Pergunta enviada</th></tr>
+    <tr><td>Retorno combinado atrasado</td><td>Lembra o que foi combinado e pergunta se foi feito</td></tr>
+    <tr><td>Previsão vencida</td><td>Qual a nova data prevista? Ou o negócio caiu?</td></tr>
+    <tr><td>Prospecção</td><td>Já conseguiu falar com o cliente? Qual o interesse dele?</td></tr>
+    <tr><td>Intenção de compra</td><td>Já dá para mandar proposta? O que o cliente precisa?</td></tr>
+    <tr><td>Proposta enviada</td><td>O cliente deu retorno da proposta? Qual a chance de fechar?</td></tr>
+    <tr><td>Negociação</td><td>Como está a negociação? A previsão se mantém?</td></tr>
+    <tr><td>Fechada / Faturada</td><td>Data de faturamento e entrega / entrega feita?</td></tr>
+  </table>
+  <h3>Como chega para o vendedor</h3>
+  <div class="wa-chat"><div class="wa-bub">Bom dia, Ana! 👋
+Preciso de uma atualização dos seus negócios. Me responde pelo número de cada item, por favor:
+
+<b>1) Agro Pampa</b> — Cidade C  <code>N0032</code>
+🔵 INTENÇÃO DE COMPRA · AVANT M635 · R$ 770.000,00
+📅 Previsão 30/01 · Último contato 04/12 (Visita)
+⏰ Retorno combinado para 09/12: <i>Levar máquina para demonstração</i>
+👉 <b>Isso foi feito? Como ficou?</b>
+
+<i>Responda assim:</i> <b>1</b> - sua resposta / <b>2</b> - …
+Obrigado! 🙏
+— <b>Seu nome</b></div></div>
+  <p>A mensagem sempre termina com o <b>nome de quem está logado</b>. O histórico de cada negócio também registra quem enviou.</p>
+  <h3>Quando o vendedor responder</h3>
+  <ol>
+    <li>Abra o negócio (o número do item e o código <code>N0032</code> ajudam a achar).</li>
+    <li>Registre um contato com a resposta. Se mudou, atualize a situação e a previsão.</li>
+  </ol>
+  <div class="aviso"><b>Horário:</b> o envio é liberado das <b>8h às 18h</b>, para não incomodar o vendedor fora do expediente. Fora desse horário dá para montar e <b>copiar</b> o texto, mas o botão do WhatsApp fica bloqueado.<br>
+  <b>Vendedor sem WhatsApp cadastrado:</b> o WhatsApp abre e pede para você escolher o contato. Cadastre o número em <a href="#vendedores">Vendedores</a>.<br>
+  <b>Mensagem longa demais:</b> o sistema avisa. Use o <b>Resumo curto</b> ou divida em duas.</div>
+</section>
+
+<section id="rotina">
+  <h2>Rotina diária sugerida</h2>
+  <ol class="passos">
+    <li>Abra <b>Negócios</b> e clique em <span class="tag">Retornos para hoje</span> e <span class="tag">Retornos atrasados</span>: o que você combinou de cobrar.</li>
+    <li>Veja <span class="tag">Previsão vencida</span> e <span class="tag">Sem contato há 15+ dias</span>.</li>
+    <li><b>Vai ligar?</b> Filtre pelo vendedor, abra cada negócio durante a ligação e registre o que ele contar.</li>
+    <li><b>Não vai ligar?</b> Com a lista montada, use <b>📲 Mensagem ao vendedor</b> → <b>Cobrar pendências</b> e faça a rodada por todos os vendedores.</li>
+    <li>Conforme as respostas chegam no WhatsApp, registre nos negócios. Quem não respondeu aparece amanhã em <b>Retornos atrasados</b>.</li>
+  </ol>
+</section>
+
+<section id="painel">
+  <h2>Painel</h2>
+  <p>Resumo geral: total em aberto, fechados, previstos para o mês, carteira, e gráficos por situação e por vendedor. Para agir num número, vá à lista de <b>Negócios</b> e use o indicador correspondente.</p>
+</section>
+
+<section id="excel">
+  <h2>Exportar para Excel</h2>
+  <p>Em <b>Negócios</b>, clique em <span class="btn">⤓ Exportar para Excel</span>. Baixa uma planilha .xlsx <b>exatamente como a lista está na tela</b> (filtros, indicador e ordenação), com o próximo retorno e o último contato de cada negócio.</p>
+</section>
+
+<section id="vendedores">
+  <h2>Vendedores e WhatsApp</h2>
+  <p>Tela <b>Vendedores</b> (Admin e Diretor).</p>
+  <ol class="passos">
+    <li>Clique num vendedor para editar, ou em <span class="btn p">+ Novo vendedor</span>.</li>
+    <li>Preencha o <b>WhatsApp</b> com DDD, por exemplo <code>(51) 99999-8888</code>.</li>
+    <li>Salve. A partir daí, a Mensagem ao vendedor e o Cutucar abrem direto na conversa dele.</li>
+  </ol>
+  <p>Ao renomear um vendedor, os negócios dele são atualizados juntos. Vendedor com negócios ou usuário vinculado não pode ser excluído.</p>
+</section>
+
+<section id="maquinas">
+  <h2>Máquinas</h2>
+  <p>Catálogo de <b>Fabricante + Modelo</b> usado nos negócios (Admin e Diretor). Fabricantes ficam à esquerda; os modelos do fabricante escolhido, à direita, com quantos negócios usam cada um.</p>
+</section>
+
+<section id="usuarios">
+  <h2>Usuários e senhas</h2>
+  <p>Tela <b>Usuários</b> (só Admin).</p>
+  <ul>
+    <li><span class="btn p">+ Novo usuário</span>: e-mail, nome, perfil, vendedor (para o perfil Vendedor) e senha provisória (mínimo 8 caracteres).</li>
+    <li><b>🔑 Trocar senha de usuário</b>: gera uma nova senha e a mensagem pronta para mandar para a pessoa.</li>
+    <li>Para bloquear alguém, edite o usuário e desative.</li>
+  </ul>
+</section>
+
+<section id="acessos">
+  <h2>Acessos</h2>
+  <p>Tela <b>Acessos</b> (só Admin): quem entrou, quando, quanto tempo ficou ativo em cada tela, como saiu e os logins recusados. O tempo ativo pausa depois de 5 minutos sem mexer no sistema.</p>
+</section>
+
+<section id="perfis">
+  <h2>Perfis: quem vê o quê</h2>
+  <table>
+    <tr><th>Perfil</th><th>O que pode</th></tr>
+    <tr><td><b>Admin</b></td><td>Tudo, inclusive Usuários, Vendedores, Máquinas e Acessos</td></tr>
+    <tr><td><b>Diretor</b></td><td>Todos os negócios, Mensagem ao vendedor, Vendedores e Máquinas</td></tr>
+    <tr><td><b>Gerente</b></td><td>Todos os negócios e Mensagem ao vendedor</td></tr>
+    <tr><td><b>Vendedor</b></td><td>Só os próprios negócios</td></tr>
+  </table>
+</section>
+
+<section id="atalhos">
+  <h2>Atalhos e dicas</h2>
+  <table>
+    <tr><th>Tecla</th><th>Faz</th></tr>
+    <tr><td><b>Ctrl+S</b></td><td>Salva o negócio aberto</td></tr>
+    <tr><td><b>Ctrl+Enter</b></td><td>Registra o contato que está sendo escrito</td></tr>
+    <tr><td><b>↑ ↓</b></td><td>Passam para o negócio anterior ou o próximo</td></tr>
+    <tr><td><b>Esc</b></td><td>Fecha a janela aberta</td></tr>
+    <tr><td><b>Ctrl+clique</b> numa situação</td><td>Mostra só aquela situação</td></tr>
+  </table>
+</section>
+
+<section id="problemas">
+  <h2>Algo deu errado?</h2>
+  <ul>
+    <li><b>Pediu login de novo</b>: a sessão expirou (6 horas). Entre outra vez.</li>
+    <li><b>"A lista mudou, recarregue"</b>: outra pessoa alterou ao mesmo tempo. Aperte <b>F5</b> e refaça.</li>
+    <li><b>O botão do WhatsApp está cinza</b>: fora do horário (8h–18h), nenhum negócio marcado ou mensagem longa demais.</li>
+    <li><b>O WhatsApp não abriu</b>: o navegador pode ter bloqueado a nova janela. Permita pop-ups para o site, ou use <b>Copiar texto</b> e cole no WhatsApp.</li>
+    <li><b>Ações demoram 1–2 segundos</b>: é normal, os dados ficam numa planilha Google.</li>
+  </ul>
+</section>
+
+<p class="vazio hidden" id="nada">Nada encontrado. Tente outra palavra.</p>
+</main>
+</div>
+<script>
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('#menu a'));
+  var secs = Array.prototype.slice.call(document.querySelectorAll('main section'));
+  function marca(){
+    var id = (location.hash || '#inicio').slice(1);
+    links.forEach(function(a){ a.classList.toggle('on', a.getAttribute('href') === '#' + id); });
+  }
+  window.addEventListener('hashchange', marca); marca();
+  // destaca no menu a seção que está na tela ao rolar
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting) links.forEach(function(a){ a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); }); }); }, { rootMargin: '-70px 0px -70% 0px' });
+    secs.forEach(function(s){ io.observe(s); });
+  }
+  // a janela principal pode reabrir a ajuda em outro assunto: vai direto para a seção
+  if (location.hash) { var el = document.getElementById(location.hash.slice(1)); if (el) setTimeout(function(){ el.scrollIntoView(); }, 50); }
+  var q = document.getElementById('q'), nada = document.getElementById('nada');
+  q.addEventListener('input', function(){
+    var t = q.value.trim().toLowerCase(), n = 0;
+    secs.forEach(function(s){ var ok = !t || s.textContent.toLowerCase().indexOf(t) !== -1; s.classList.toggle('hide', !ok); if (ok) n++; });
+    nada.classList.toggle('hidden', n > 0); nada.style.display = n ? 'none' : '';
+  });
+  nada.style.display = 'none';
+})();
+</script>
+</body>
+</html>
