@@ -2727,7 +2727,17 @@ main.wide{padding-top:8px}
     }, Promise.resolve()).then(function(){
       toast('Registrado em ' + feitos + ' negócio(s): aguardando resposta de ' + st.vend + '.');
     }).catch(function(e){ toast('Registrei ' + feitos + ' de ' + ids.length + ': ' + e.message, true); })
-      .then(function(){ writeCache({ user:S.user, listas:S.listas, negocios:S.negocios, ultimos:S.ultimos }); refreshList(); done(); });
+      .then(function(){ writeCache({ user:S.user, listas:S.listas, negocios:S.negocios, ultimos:S.ultimos }); refreshList(); recarregarPainel(ids); done(); });
+  }
+  /** v26: se a janela do negócio está aberta atrás da mensagem, recarrega o histórico dela (o contato registrado aparece ao fechar). */
+  function recarregarPainel(ids){
+    var id = S.sel, ov = $('negOv');
+    if (!id || ids.indexOf(id) === -1 || !ov || ov.classList.contains('hidden') || !S.panelData) return;
+    run('api_getNegocio', S.token, id).then(function(r){
+      if (S.sel !== id || !S.panelData) return;
+      S.panelData.contatos = r.contatos;
+      renderPanel();
+    }).catch(function(e){ toast('Não consegui atualizar o histórico: ' + e.message, true); });
   }
 
   // ------------------------------------------------------------ modal
