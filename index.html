@@ -322,9 +322,10 @@ main.wide .mq-main .table-wrap{flex:1 1 auto;min-height:0;overflow:auto}
 /* ---- v19 (POC): Dados do negócio com rótulo ao lado do valor ---- */
 .nm-dados .eg{gap:8px 14px}
 .nm-dados .eg>div{display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:8px;align-items:start}
-.nm-dados .eg>div>label{margin:0;line-height:1.2;min-height:36px;display:flex;align-items:center}
+.nm-dados .eg>div>label{margin:0;line-height:1.2;min-height:36px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;overflow-wrap:anywhere}
+.nm-dados .eg>div>label .falta{margin-left:0;font-size:11.5px;line-height:1.2}
 .nm-dados .eg>div>:not(label){grid-column:2}
-.nm-dados .eg>div>label[for=pf_Obs]{align-items:flex-start;padding-top:9px}
+.nm-dados .eg>div>label[for=pf_Obs]{justify-content:flex-start;padding-top:9px}
 .nm-dados .eg .fone-a{margin-top:2px}
 @media (max-width:700px){.nm-dados .eg{grid-template-columns:1fr}}
 @media (max-width:900px){.overlay.neg-ov{padding:0}.modal.neg-modal{width:100vw;height:100vh;max-width:none;border-radius:0}.nm-grid{grid-template-columns:1fr}.nm-head{padding:12px 14px}.nm-body{padding:12px 14px}.nm-fix{padding:10px 14px 0;max-height:38vh}}
@@ -358,6 +359,10 @@ main.wide .mq-main .table-wrap{flex:1 1 auto;min-height:0;overflow:auto}
 .ctab{font-size:13px}.ctab th{padding:7px 10px;font-size:11px;background:#fafbfc}.ctab td{padding:7px 10px;vertical-align:top}
 .ctab tbody tr{cursor:default}.ctab tbody tr:hover{background:#f8fafc}
 .ctab .nw{white-space:nowrap}
+.ctab .c-por{position:relative;padding-right:30px}
+.c-del{position:absolute;right:4px;top:4px;width:24px;height:24px;border:0;border-radius:6px;background:none;cursor:pointer;font-size:13px;opacity:0;color:var(--muted)}
+.ctab tbody tr:hover .c-del,.c-del:focus{opacity:.75}.c-del:hover{opacity:1!important;background:#fde8e7}
+@media (pointer:coarse){.c-del{opacity:.6}}
 .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45;white-space:pre-wrap;cursor:pointer}
 .clamp.open{display:block;-webkit-line-clamp:unset}
 .mtag{display:inline-block;background:#e8f1fb;color:var(--brand);border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;white-space:nowrap}
@@ -579,6 +584,7 @@ main.wide{padding-top:8px}
         contatos: db.conts.filter(function(c){ return c.NegocioID === id; }).sort(function(a,b){ return b.DataHora.localeCompare(a.DataHora); }) }; },
       api_saveNegocio: function(t, d){ var n = db.negs.filter(function(x){ return x.ID === d.ID; })[0];
         if (n) { Object.assign(n, d); return n.ID; } d = Object.assign({}, d, { ID: 'N' + ('000' + (db.negs.length + 1)).slice(-4) }); db.negs.push(d); return d.ID; },
+      api_deleteContato: function(t, d){ var i = db.conts.findIndex(function(c){ return c.ID === d.id; }); if (i === -1) throw new Error('Contato não encontrado.'); db.conts.splice(i, 1); return true; },
       api_addContato: function(t, d){ db.conts.push(Object.assign({ ID:'C' + (db.conts.length + 1), RegistradoPor: db.user.nome }, d, { DataHora: d.DataHora || new Date().toISOString().slice(0,16) })); return true; },
       api_listUsuarios: function(){ return [{ email: db.user.email, nome: db.user.nome, perfil:'Admin', vendedor:'', temSenha:true, ativo:true },
         { email:'ana@exemplo.com', nome:'Ana', perfil:'Vendedor', vendedor:'Ana', temSenha:true, ativo:true },
@@ -1598,7 +1604,7 @@ main.wide{padding-top:8px}
                 '<td><span class="mtag">'+esc(c.Meio)+'</span></td>' +
                 '<td><div class="clamp" title="Clique para ver tudo">'+esc(c.Resumo)+'</div></td>' +
                 '<td>'+(c.ProximoPasso ? esc(c.ProximoPasso) : '<span class="sub">—</span>')+(c.DataRetorno ? '<div class="sub">retorno '+dateBR(c.DataRetorno)+'</div>' : '')+'</td>' +
-                '<td class="sub">'+esc(c.RegistradoPor)+'</td></tr>';
+                '<td class="sub c-por">'+esc(c.RegistradoPor)+(c.ID && podeExcluirContato(c) ? '<button type="button" class="c-del" data-cdel="'+esc(c.ID)+'" title="Excluir este contato" aria-label="Excluir este contato">🗑</button>' : '')+'</td></tr>';
             }).join('') : '<tr><td colspan="5" class="empty">Nenhum contato registrado ainda.</td></tr>') +
           '</tbody></table></div>') +
       '</section>';
@@ -1661,7 +1667,7 @@ main.wide{padding-top:8px}
         if (ev.key === 'Enter' && q.value.split('\n').length >= 3) ev.preventDefault();
       });
       q.addEventListener('input', function(){ limit3(q); });
-      $('panel').querySelector('.ctab').addEventListener('click', function(ev){ var c = ev.target.closest('.clamp'); if (c) c.classList.toggle('open'); });
+      $('panel').querySelector('.ctab').addEventListener('click', function(ev){ var d = ev.target.closest('[data-cdel]'); if (d) { excluirContato(d.getAttribute('data-cdel')); return; } var c = ev.target.closest('.clamp'); if (c) c.classList.toggle('open'); });
       if (!TOQUE) q.focus();   // no iPad não abre o teclado nem rola a janela sozinho
     } else if (!TOQUE) { $('pf_Cliente').focus(); }
 
@@ -1844,6 +1850,27 @@ main.wide{padding-top:8px}
       S.sel = id; S.panelData.negocio = rec; startDraft();
       refreshList(); renderPanel(); writeCache({ user:S.user, listas:S.listas, negocios:S.negocios, ultimos:S.ultimos }); toast('Negócio salvo.');
     }).catch(function(e){ toast(e.message, true); btn.disabled = false; });
+  }
+
+  // v27: excluir contato do histórico (ex.: contatos de teste). Admin e Diretor: qualquer um; demais: só os próprios.
+  function podeExcluirContato(c){ return !!S.user && (['Admin','Diretor'].indexOf(S.user.perfil) !== -1 || String(c.RegistradoPor) === String(S.user.nome)); }
+  function excluirContato(cid){
+    var o = S.orig, cs = (S.panelData && S.panelData.contatos) || [];
+    var c = cs.filter(function(x){ return String(x.ID) === String(cid); })[0]; if (!c || !o || !o.ID) return;
+    var resumo = String(c.Resumo || ''); if (resumo.length > 140) resumo = resumo.slice(0, 140) + '…';
+    if (!window.confirm('Excluir este contato do histórico?\n\n' + dateBR(c.DataHora) + ' · ' + c.Meio + ' · por ' + (c.RegistradoPor || '—') + '\n' + resumo + '\n\nEssa ação não pode ser desfeita.')) return;
+    var id = o.ID;
+    run('api_deleteContato', S.token, { id: cid, negocioId: id }).then(function(){
+      return run('api_getNegocio', S.token, id);
+    }).then(function(r){
+      var u = r.contatos[0];
+      if (u) S.ultimos[id] = { dataHora: String(u.DataHora), meio: u.Meio, qtd: r.contatos.length, retorno: String(u.DataRetorno || ''), proximo: String(u.ProximoPasso || '') };
+      else delete S.ultimos[id];
+      writeCache({ user:S.user, listas:S.listas, negocios:S.negocios, ultimos:S.ultimos });
+      refreshList();
+      if (S.sel === id && S.panelData) { S.panelData.contatos = r.contatos; renderPanel(); }
+      toast('Contato excluído.');
+    }).catch(function(e){ toast(e.message, true); });
   }
 
   function saveContato(){
