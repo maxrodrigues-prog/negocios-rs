@@ -239,6 +239,18 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .eg .need{border-color:#f79009!important;background:#fff8ed}
 .eg label .falta{color:#b54708;font-weight:700;margin-left:4px}
 .neg-modal .dirtybar{flex:none;position:static;padding:10px 20px}
+/* ---- v20: telas de cadastro no padrão de lista ---- */
+.neg-head .lv-r{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.neg-head select.on{border-color:var(--brand-2);background:#f3f8fd}
+.lv-count{margin-top:6px;font-size:12px;color:var(--muted);text-align:right}
+table.lv tbody tr[data-i]{cursor:pointer}table.lv tbody tr[data-i]:hover{background:#f6f9fc}
+table.lv td.lv-act{text-align:right;white-space:nowrap}
+.lv-l{font-size:12.5px;margin-left:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;flex:none}
+.seg button{height:32px;border:0;background:none;padding:0 12px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--brand);color:#fff;font-weight:600}
+@media (pointer:coarse){.seg button{height:38px}}
 /* ---- v19 (POC): Dados do negócio com rótulo ao lado do valor ---- */
 .nm-dados .eg{gap:8px 14px}
 .nm-dados .eg>div{display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:8px;align-items:start}
@@ -631,10 +643,12 @@ td.nw{white-space:nowrap}
   function reload(view, after){ return run('api_init', S.token).then(function(r){ S.negocios = r.negocios; S.ultimos = r.ultimos || {}; S.listas = r.listas; if (view) go(view); if (after) after(); }); }
 
   var currentView = null;
+  // telas com o topo fixo e só a tabela rolando (desktop)
+  var LIST_VIEWS = ['negocios','maquinas','acessos','usuarios','vendedores'];
   function go(view, arg){
     if (currentView === 'negocios' && view !== 'negocios' && isDirty() && !window.confirm('Há alterações não salvas no negócio aberto. Sair mesmo assim?')) return;
     currentView = view;
-    $('main').classList.toggle('wide', view === 'negocios' || view === 'maquinas' || view === 'acessos');
+    $('main').classList.toggle('wide', LIST_VIEWS.indexOf(view) !== -1);
     fitMain();
     Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function(b){ b.classList.toggle('active', b.getAttribute('data-view') === view || (view === 'detalhe' && b.getAttribute('data-view') === 'negocios')); });
     window.scrollTo(0,0);
@@ -648,7 +662,7 @@ td.nw{white-space:nowrap}
   }
   // Na tela de negócios (desktop) a página não rola: o topo fica fixo e só a tabela/painel rolam.
   function fitMain(){
-    var m = $('main'), fixed = (currentView === 'negocios' || currentView === 'maquinas' || currentView === 'acessos') && window.matchMedia('(min-width:1200px) and (min-height:700px)').matches;
+    var m = $('main'), fixed = LIST_VIEWS.indexOf(currentView) !== -1 && window.matchMedia('(min-width:1200px) and (min-height:700px)').matches;
     document.body.classList.toggle('lock', fixed);
     if (!fixed) { m.style.height = ''; return; }
     window.scrollTo(0, 0);
@@ -1423,141 +1437,6 @@ td.nw{white-space:nowrap}
   }
 
   // ------------------------------------------------------------ v5: máquinas (catálogo)
-  function renderMaquinas(){
-    if (!podeCatalogo()) { go('negocios'); return; }
-    var edit = null;
-    $('main').innerHTML =
-      '<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px"><h1 style="margin:0">Máquinas</h1>' +
-        '<span class="hint">Catálogo de fabricantes e modelos usado nos negócios</span></div>' +
-      '<div class="card" style="margin:12px 0 16px"><h2 id="mqTitle">Incluir máquina</h2><div id="mqMsg"></div>' +
-        '<div class="form">' +
-          '<div><label for="mqFab">Fabricante *</label><select id="mqFab"></select></div>' +
-          '<div id="mqNovoWrap" class="hidden"><label for="mqNovo">Nome do novo fabricante *</label><input id="mqNovo" placeholder="Ex.: LIUGONG"></div>' +
-          '<div><label for="mqMod">Modelo *</label><input id="mqMod" placeholder="Ex.: EZ36"></div>' +
-          '<div style="display:flex;align-items:flex-end;gap:8px"><button class="btn primary" id="mqSave">Incluir</button><button class="btn hidden" id="mqCancel">Cancelar</button></div>' +
-        '</div></div>' +
-      '<div class="card" style="margin:0 0 16px"><div class="fb-head"><h2>Fabricantes</h2>' +
-        '<input id="fbNovo" placeholder="Novo fabricante (ex.: LIUGONG)"><button class="btn" id="fbAdd">+ Incluir fabricante</button>' +
-        '<span class="hint">clique no nome para ver só os modelos dele</span></div><div id="fbMsg"></div><div class="fb-list" id="fbList"></div></div>' +
-      '<div class="toolbar"><input type="search" id="mqQ" placeholder="Buscar modelo ou fabricante…"><select id="mqF"></select><span class="count" id="mqCount"></span></div>' +
-      '<div class="card fill" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Fabricante</th><th>Modelo</th><th>Usado em</th><th style="width:170px"></th></tr></thead><tbody id="mqBody"><tr><td colspan="4" class="empty">Carregando…</td></tr></tbody></table></div></div>';
-    var data = { fabricantes: [], maquinas: [] };
-
-    function load(){
-      return run('api_listMaquinas', S.token).then(function(r){ data = r; fillFab(); fill(); fillFabs(); });
-    }
-    var fbEdit = null;
-    function fillFabs(){
-      var nm = {}; data.maquinas.forEach(function(m){ nm[m.fabricante] = (nm[m.fabricante] || 0) + 1; });
-      var uf = data.usosFab || {}, ff = $('mqF').value;
-      var fabs = data.fabricantes.slice().sort(function(a, b){ return a.localeCompare(b, 'pt-BR'); });
-      $('fbList').innerHTML = fabs.length ? fabs.map(function(f){
-        var mods = nm[f] || 0, negs = uf[f] || 0, livre = !mods && !negs;
-        if (fbEdit === f) return '<div class="fb-i on" data-fb="'+esc(f)+'"><input id="fbRen" value="'+esc(f)+'" aria-label="Novo nome do fabricante">' +
-          '<button class="btn small primary" data-fb-act="ok">Salvar</button><button class="btn small" data-fb-act="cancel">Cancelar</button></div>';
-        return '<div class="fb-i'+(ff === f ? ' on' : '')+'" data-fb="'+esc(f)+'"><div class="fb-n" data-fb-act="filtro" title="Ver só os modelos de '+esc(f)+'"><b>'+esc(f)+'</b>' +
-          '<span class="sub">'+mods+' modelo(s) · '+negs+' negócio(s)</span></div>' +
-          '<button class="btn small" data-fb-act="ren">Renomear</button>' +
-          '<button class="btn small" data-fb-act="del"'+(livre ? '' : ' disabled title="Tem modelos ou negócios: não pode excluir"')+'>Excluir</button></div>';
-      }).join('') : '<div class="empty">Nenhum fabricante cadastrado.</div>';
-      if (fbEdit && $('fbRen')) { $('fbRen').focus(); $('fbRen').select(); }
-    }
-    function addFab(){
-      var nome = $('fbNovo').value.trim();
-      if (!nome) { msg($('fbMsg'), 'Informe o nome do fabricante.'); $('fbNovo').focus(); return; }
-      $('fbAdd').disabled = true;
-      run('api_saveFabricante', S.token, { nome: nome }).then(function(){
-        toast('Fabricante incluído.'); $('fbNovo').value = ''; msg($('fbMsg'), ''); return Promise.all([load(), reload()]);
-      }).catch(function(e){ msg($('fbMsg'), e.message); }).then(function(){ $('fbAdd').disabled = false; });
-    }
-    function renFab(){
-      var antigo = fbEdit, nome = $('fbRen').value.trim().toUpperCase();
-      if (!nome) { msg($('fbMsg'), 'Informe o novo nome.'); return; }
-      if (nome === antigo) { fbEdit = null; fillFabs(); return; }
-      var negs = (data.usosFab || {})[antigo] || 0, mods = data.maquinas.filter(function(m){ return m.fabricante === antigo; }).length;
-      if ((negs || mods) && !window.confirm('Renomear ' + antigo + ' para ' + nome + '?\n\nSerão atualizados também ' + mods + ' modelo(s) do catálogo e ' + negs + ' negócio(s).')) return;
-      run('api_saveFabricante', S.token, { antigo: antigo, nome: nome }).then(function(){
-        toast('Fabricante renomeado.'); fbEdit = null; msg($('fbMsg'), '');
-        if ($('mqF').value === antigo) $('mqF').value = '';
-        return Promise.all([load(), reload()]).then(function(){ if (!$('mqF').value) { $('mqF').value = nome; fill(); fillFabs(); } });
-      }).catch(function(e){ msg($('fbMsg'), e.message); });
-    }
-    $('fbAdd').addEventListener('click', addFab);
-    $('fbNovo').addEventListener('keydown', function(ev){ if (ev.key === 'Enter') { ev.preventDefault(); addFab(); } });
-    $('fbList').addEventListener('keydown', function(ev){
-      if (ev.target.id !== 'fbRen') return;
-      if (ev.key === 'Enter') { ev.preventDefault(); renFab(); } else if (ev.key === 'Escape') { ev.stopPropagation(); fbEdit = null; fillFabs(); }
-    });
-    $('fbList').addEventListener('click', function(ev){
-      var b = ev.target.closest('[data-fb-act]'); if (!b) return;
-      var f = b.closest('[data-fb]').getAttribute('data-fb'), act = b.getAttribute('data-fb-act');
-      if (act === 'filtro') { $('mqF').value = ($('mqF').value === f) ? '' : f; fill(); fillFabs(); }
-      else if (act === 'ren') { fbEdit = f; msg($('fbMsg'), ''); fillFabs(); }
-      else if (act === 'cancel') { fbEdit = null; fillFabs(); }
-      else if (act === 'ok') renFab();
-      else if (act === 'del') {
-        if (!window.confirm('Excluir o fabricante ' + f + '?')) return;
-        run('api_deleteFabricante', S.token, { nome: f }).then(function(){
-          toast('Fabricante excluído.'); if ($('mqF').value === f) $('mqF').value = ''; return Promise.all([load(), reload()]);
-        }).catch(function(e){ msg($('fbMsg'), e.message); });
-      }
-    });
-    function fillFab(){
-      var cur = $('mqFab').value;
-      $('mqFab').innerHTML = options(data.fabricantes, cur, 'Selecione') + '<option value="__novo">+ Novo fabricante…</option>';
-      $('mqF').innerHTML = options(data.fabricantes, $('mqF').value, 'Todos os fabricantes');
-    }
-    function fill(){
-      var q = $('mqQ').value.trim().toLowerCase(), ff = $('mqF').value;
-      var list = data.maquinas.filter(function(m){ return (!ff || m.fabricante === ff) && (!q || (m.fabricante + ' ' + m.modelo).toLowerCase().indexOf(q) !== -1); })
-        .sort(function(a, b){ return a.fabricante.localeCompare(b.fabricante) || a.modelo.localeCompare(b.modelo, 'pt-BR', { numeric:true }); });
-      $('mqBody').innerHTML = list.length ? list.map(function(m){
-        return '<tr data-row="'+m.row+'" style="cursor:default"><td>'+esc(m.fabricante)+'</td><td><b>'+esc(m.modelo)+'</b></td>' +
-          '<td>'+(m.usos ? m.usos + ' negócio(s)' : '<span class="sub">não usado</span>')+'</td>' +
-          '<td style="text-align:right;white-space:nowrap"><button class="btn small" data-act="edit">Editar</button> ' +
-          '<button class="btn small" data-act="del"'+(m.usos ? ' disabled title="Em uso: não pode excluir"' : '')+'>Excluir</button></td></tr>';
-      }).join('') : '<tr><td colspan="4" class="empty">Nenhuma máquina encontrada.</td></tr>';
-      $('mqCount').textContent = list.length + ' modelo(s)';
-    }
-    function resetForm(){
-      edit = null; $('mqTitle').textContent = 'Incluir máquina'; $('mqSave').textContent = 'Incluir';
-      $('mqCancel').classList.add('hidden'); $('mqMod').value = ''; $('mqNovo').value = ''; $('mqNovoWrap').classList.add('hidden'); msg($('mqMsg'), '');
-    }
-    $('mqFab').addEventListener('change', function(){ $('mqNovoWrap').classList.toggle('hidden', $('mqFab').value !== '__novo'); if ($('mqFab').value === '__novo') $('mqNovo').focus(); });
-    $('mqQ').addEventListener('input', fill); $('mqF').addEventListener('change', function(){ fill(); fillFabs(); });
-    $('mqCancel').addEventListener('click', resetForm);
-    $('mqSave').addEventListener('click', function(){
-      var fab = $('mqFab').value === '__novo' ? $('mqNovo').value.trim() : $('mqFab').value, mod = $('mqMod').value.trim();
-      if (!fab) { msg($('mqMsg'), 'Escolha ou informe o fabricante.'); return; }
-      if (!mod) { msg($('mqMsg'), 'Informe o modelo.'); $('mqMod').focus(); return; }
-      var payload = { fabricante: fab, modelo: mod };
-      if (edit) { payload.row = edit.row; payload.modeloAntigo = edit.modelo; payload.fabricanteAntigo = edit.fabricante; }
-      if (edit && edit.usos && (edit.modelo !== mod || edit.fabricante !== fab.toUpperCase()) &&
-          !window.confirm('Este modelo está em ' + edit.usos + ' negócio(s). Eles também serão atualizados para "' + fab.toUpperCase() + ' ' + mod + '". Continuar?')) return;
-      $('mqSave').disabled = true;
-      run('api_saveMaquina', S.token, payload).then(function(){
-        toast(edit ? 'Máquina alterada.' : 'Máquina incluída.'); resetForm(); $('mqFab').value = fab.toUpperCase();
-        return Promise.all([load(), reload()]);
-      }).catch(function(e){ msg($('mqMsg'), e.message); }).then(function(){ $('mqSave').disabled = false; });
-    });
-    $('mqBody').addEventListener('click', function(ev){
-      var b = ev.target.closest('button[data-act]'); if (!b) return;
-      var row = Number(b.closest('tr').getAttribute('data-row'));
-      var m = data.maquinas.filter(function(x){ return x.row === row; })[0]; if (!m) return;
-      if (b.getAttribute('data-act') === 'edit') {
-        edit = m; $('mqTitle').textContent = 'Editar máquina'; $('mqSave').textContent = 'Salvar alteração'; $('mqCancel').classList.remove('hidden');
-        $('mqFab').value = m.fabricante; $('mqNovoWrap').classList.add('hidden'); $('mqMod').value = m.modelo; $('mqMod').focus(); msg($('mqMsg'), '');
-        window.scrollTo(0, 0);
-      } else {
-        if (!window.confirm('Excluir o modelo ' + m.fabricante + ' ' + m.modelo + ' do catálogo?')) return;
-        run('api_deleteMaquina', S.token, { row: m.row, modelo: m.modelo, fabricante: m.fabricante })
-          .then(function(){ toast('Máquina excluída.'); return Promise.all([load(), reload()]); })
-          .catch(function(e){ toast(e.message, true); });
-      }
-    });
-    load().catch(function(e){ $('mqBody').innerHTML = '<tr><td colspan="4"><div class="msg err">'+esc(e.message)+'</div></td></tr>'; });
-  }
-
   // ------------------------------------------------------------ v5: janela do negócio (dados à esquerda, contatos em lista à direita)
   function limit3(el){
     var lines = el.value.split('\n');
@@ -2003,88 +1882,295 @@ td.nw{white-space:nowrap}
   }
 
   // ------------------------------------------------------------ usuários
+  // ------------------------------------------------------------ v20: telas de cadastro no padrão da tela de Negócios
+  // Topo fixo (título, busca, filtros, Limpar, + Novo), tabela que rola sozinha com cabeçalho fixo,
+  // clique no cabeçalho ordena, clique na linha abre a edição numa janela.
+  function cmpTxt(a, b){ return String(a == null ? '' : a).localeCompare(String(b == null ? '' : b), 'pt-BR', { numeric:true, sensitivity:'base' }); }
+  function listView(c){
+    S.lv = S.lv || {};
+    var st = S.lv[c.key] = S.lv[c.key] || { q:'', f:{}, sort: c.sort || { key: c.cols[0].k, dir: 1 } };
+    var rows = [], filters = c.filters || [];
+    function thCls(col){ var k = []; if (col.sort !== false) k.push('sort'); if (col.cls) k.push(col.cls); return k.length ? ' class="'+k.join(' ')+'"' : ''; }
+    $('main').innerHTML =
+      '<div class="neg-head"><h1>'+esc(c.title)+'</h1>' + (c.before || '') +
+        '<input type="search" id="lvQ" placeholder="'+esc(c.placeholder || 'Buscar…')+'" value="'+esc(st.q)+'">' +
+        filters.map(function(f){ return '<select id="lvF_'+f.id+'" aria-label="'+esc(f.all)+'"></select>'; }).join('') +
+        '<button class="btn small" id="lvClear">Limpar</button>' +
+        (c.help ? '<span class="help" title="'+esc(c.help)+'">?</span>' : '') +
+        '<span class="lv-r">' + (c.tools || '') + (c.newLabel ? '<button class="btn primary" id="lvNovo">'+esc(c.newLabel)+'</button>' : '') + '</span>' +
+      '</div>' +
+      '<div class="card fill" style="padding:0"><div class="table-wrap"><table class="lv"><thead><tr>' +
+        c.cols.map(function(col){ return '<th'+thCls(col)+(col.sort === false ? '' : ' data-k="'+col.k+'"')+(col.w ? ' style="width:'+col.w+'"' : '')+'>'+esc(col.label)+(col.sort === false ? '' : '<span class="arr">▲</span>')+'</th>'; }).join('') +
+      '</tr></thead><tbody id="lvBody"><tr><td colspan="'+c.cols.length+'" class="empty">Carregando…</td></tr></tbody></table></div></div>' +
+      '<div class="lv-count" id="lvCount"></div>';
+
+    function optVal(o){ return Array.isArray(o) ? o[0] : o; }
+    function fillFilters(){
+      filters.forEach(function(f){
+        var el = $('lvF_' + f.id); if (!el) return;
+        var list = f.opts(), v = st.f[f.id] || '';
+        if (v && !list.some(function(o){ return String(optVal(o)) === String(v); })) v = '';
+        st.f[f.id] = v;
+        el.innerHTML = '<option value="">'+esc(f.all)+'</option>' + list.map(function(o){
+          var val = optVal(o), txt = Array.isArray(o) ? o[1] : o;
+          return '<option value="'+esc(val)+'"'+(String(val) === String(v) ? ' selected' : '')+'>'+esc(txt)+'</option>';
+        }).join('');
+        el.classList.toggle('on', !!v);
+      });
+    }
+    function draw(){
+      if (!$('lvBody')) return;
+      var q = st.q.trim().toLowerCase();
+      var list = rows.filter(function(r){
+        if (q && String(c.text(r)).toLowerCase().indexOf(q) === -1) return false;
+        return filters.every(function(f){ var v = st.f[f.id]; return !v || f.test(r, v); });
+      });
+      var col = c.cols.filter(function(x){ return x.k === st.sort.key && x.sort !== false; })[0] || c.cols[0];
+      var g = col.val || function(r){ return r[col.k]; };
+      list.sort(function(a, b){
+        var x = g(a), y = g(b);
+        var d = (typeof x === 'number' && typeof y === 'number') ? x - y : cmpTxt(x, y);
+        return (d * st.sort.dir) || cmpTxt(c.text(a), c.text(b));
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('table.lv th[data-k]'), function(th){
+        var on = th.getAttribute('data-k') === st.sort.key;
+        th.classList.toggle('asc', on && st.sort.dir === 1); th.classList.toggle('desc', on && st.sort.dir === -1);
+        th.querySelector('.arr').textContent = (on && st.sort.dir === -1) ? '▼' : '▲';
+      });
+      $('lvBody').innerHTML = list.length ? list.map(function(r){
+        return '<tr data-i="'+rows.indexOf(r)+'">' + c.cols.map(function(cl){ return '<td'+(cl.cls ? ' class="'+cl.cls+'"' : '')+'>'+cl.html(r)+'</td>'; }).join('') + '</tr>';
+      }).join('') : '<tr><td colspan="'+c.cols.length+'" class="empty">'+esc(rows.length ? (c.empty || 'Nada encontrado com esses filtros.') : (c.none || 'Nenhum registro cadastrado.'))+'</td></tr>';
+      var filtrado = list.length !== rows.length;
+      $('lvCount').textContent = c.count(list) + (filtrado ? ' de ' + rows.length + ' · filtrado' : '');
+      $('lvClear').disabled = !q && !filters.some(function(f){ return st.f[f.id]; });
+    }
+    $('lvQ').addEventListener('input', function(){ st.q = $('lvQ').value; draw(); });
+    filters.forEach(function(f){ $('lvF_' + f.id).addEventListener('change', function(ev){ st.f[f.id] = ev.target.value; ev.target.classList.toggle('on', !!ev.target.value); draw(); }); });
+    $('lvClear').addEventListener('click', function(){ st.q = ''; st.f = {}; $('lvQ').value = ''; fillFilters(); draw(); });
+    if (c.newLabel) $('lvNovo').addEventListener('click', function(){ c.onNew(); });
+    document.querySelector('table.lv thead').addEventListener('click', function(ev){
+      var th = ev.target.closest('th[data-k]'); if (!th) return;
+      var k = th.getAttribute('data-k'), cl = c.cols.filter(function(x){ return x.k === k; })[0];
+      st.sort = (st.sort.key === k) ? { key:k, dir: -st.sort.dir } : { key:k, dir: cl && cl.desc ? -1 : 1 };
+      draw();
+    });
+    $('lvBody').addEventListener('click', function(ev){
+      var tr = ev.target.closest('tr[data-i]'); if (!tr) return;
+      var r = rows[Number(tr.getAttribute('data-i'))]; if (!r) return;
+      var b = ev.target.closest('[data-act]');
+      if (b) { ev.preventDefault(); if (c.onAct) c.onAct(b.getAttribute('data-act'), r); return; }
+      if (ev.target.closest('a')) return;
+      if (c.onRow) c.onRow(r);
+    });
+    return {
+      set: function(r){ rows = r || []; fillFilters(); draw(); },
+      error: function(m){ if ($('lvBody')) $('lvBody').innerHTML = '<tr><td colspan="'+c.cols.length+'"><div class="msg err">'+esc(m)+'</div></td></tr>'; }
+    };
+  }
+  function simNao(com, sem){ return function(){ return [['com', com], ['sem', sem]]; }; }
+
+  // ---- Máquinas: duas listas no mesmo padrão (Modelos | Fabricantes)
+  function renderMaquinas(){
+    if (!podeCatalogo()) { go('negocios'); return; }
+    var aba = S.mqAba || 'mod', data = { fabricantes: [], maquinas: [], usosFab: {} }, lv;
+    var seg = '<div class="seg" id="mqSeg" role="tablist"><button type="button" data-seg="mod"'+(aba === 'mod' ? ' class="on"' : '')+'>Modelos</button><button type="button" data-seg="fab"'+(aba === 'fab' ? ' class="on"' : '')+'>Fabricantes</button></div>';
+    function fabs(){ return data.fabricantes.slice().sort(cmpTxt); }
+    function fabRows(){
+      var nm = {}; data.maquinas.forEach(function(m){ nm[m.fabricante] = (nm[m.fabricante] || 0) + 1; });
+      return data.fabricantes.map(function(f){ return { nome: f, modelos: nm[f] || 0, negocios: (data.usosFab || {})[f] || 0 }; });
+    }
+    function load(){
+      return run('api_listMaquinas', S.token).then(function(r){ data = r; data.usosFab = r.usosFab || {}; lv.set(aba === 'mod' ? r.maquinas : fabRows()); })
+        .catch(function(e){ lv.error(e.message); });
+    }
+    function refresh(){ return Promise.all([load(), reload()]); }
+
+    function formMaq(m){
+      var isNew = !m, fabSel = isNew ? ((S.lv.maq && S.lv.maq.f.fab) || '') : m.fabricante;
+      openModal('<h2>'+(isNew ? 'Nova máquina' : 'Editar máquina')+'</h2><div id="mqMsg"></div><div class="form">' +
+        '<div><label for="mqFab">Fabricante *</label><select id="mqFab">'+options(fabs(), fabSel, 'Selecione')+'<option value="__novo">+ Novo fabricante…</option></select></div>' +
+        '<div id="mqNovoWrap" class="hidden"><label for="mqNovo">Nome do novo fabricante *</label><input id="mqNovo" placeholder="Ex.: LIUGONG"></div>' +
+        '<div><label for="mqMod">Modelo *</label><input id="mqMod" placeholder="Ex.: EZ36" value="'+esc(isNew ? '' : m.modelo)+'"></div></div>' +
+        (!isNew && m.usos ? '<p class="hint" style="margin:12px 0 0">Usado em '+m.usos+' negócio(s): se alterar, eles também são atualizados. Por estar em uso, não pode ser excluído.</p>' : '') +
+        '<div class="actions">' + (isNew ? '' : '<button class="btn" id="mqDel" style="margin-right:auto"'+(m.usos ? ' disabled title="Em uso: não pode excluir"' : '')+'>Excluir</button>') +
+          '<button class="btn" id="mqCancel">Cancelar</button><button class="btn primary" id="mqSave">'+(isNew ? 'Incluir' : 'Salvar')+'</button></div>');
+      $('mqFab').addEventListener('change', function(){ $('mqNovoWrap').classList.toggle('hidden', $('mqFab').value !== '__novo'); if ($('mqFab').value === '__novo') $('mqNovo').focus(); });
+      $('mqCancel').addEventListener('click', closeModal);
+      $('mqMod').addEventListener('keydown', function(ev){ if (ev.key === 'Enter') $('mqSave').click(); });
+      if (!isNew) $('mqDel').addEventListener('click', function(){
+        if (!window.confirm('Excluir o modelo ' + m.fabricante + ' ' + m.modelo + ' do catálogo?')) return;
+        run('api_deleteMaquina', S.token, { row: m.row, modelo: m.modelo, fabricante: m.fabricante })
+          .then(function(){ closeModal(); toast('Máquina excluída.'); return refresh(); })
+          .catch(function(e){ msg($('mqMsg'), e.message); });
+      });
+      $('mqSave').addEventListener('click', function(){
+        var fab = $('mqFab').value === '__novo' ? $('mqNovo').value.trim() : $('mqFab').value, mod = $('mqMod').value.trim();
+        if (!fab) { msg($('mqMsg'), 'Escolha ou informe o fabricante.'); return; }
+        if (!mod) { msg($('mqMsg'), 'Informe o modelo.'); $('mqMod').focus(); return; }
+        var payload = { fabricante: fab, modelo: mod };
+        if (!isNew) { payload.row = m.row; payload.modeloAntigo = m.modelo; payload.fabricanteAntigo = m.fabricante; }
+        if (!isNew && m.usos && (m.modelo !== mod || m.fabricante !== fab.toUpperCase()) &&
+            !window.confirm('Este modelo está em ' + m.usos + ' negócio(s). Eles também serão atualizados para "' + fab.toUpperCase() + ' ' + mod + '". Continuar?')) return;
+        $('mqSave').disabled = true;
+        run('api_saveMaquina', S.token, payload).then(function(){ closeModal(); toast(isNew ? 'Máquina incluída.' : 'Máquina alterada.'); return refresh(); })
+          .catch(function(e){ msg($('mqMsg'), e.message); $('mqSave').disabled = false; });
+      });
+    }
+
+    function formFab(f){
+      var isNew = !f, livre = isNew || (!f.modelos && !f.negocios);
+      openModal('<h2>'+(isNew ? 'Novo fabricante' : 'Editar fabricante')+'</h2><div id="fbMsg"></div><div class="form">' +
+        '<div class="full"><label for="fbNome">Nome do fabricante *</label><input id="fbNome" style="text-transform:uppercase" placeholder="Ex.: LIUGONG" value="'+esc(isNew ? '' : f.nome)+'"></div></div>' +
+        (isNew ? '' : '<p class="hint" style="margin:12px 0 0">'+f.modelos+' modelo(s) no catálogo · '+f.negocios+' negócio(s). '+(livre ? '' : 'Ao renomear, todos são atualizados. Por estar em uso, não pode ser excluído.')+'</p>') +
+        '<div class="actions">' + (isNew ? '' : '<button class="btn" id="fbDel" style="margin-right:auto"'+(livre ? '' : ' disabled title="Tem modelos ou negócios: não pode excluir"')+'>Excluir</button>') +
+          '<button class="btn" id="fbCancel">Cancelar</button><button class="btn primary" id="fbSave">'+(isNew ? 'Incluir' : 'Salvar')+'</button></div>');
+      $('fbCancel').addEventListener('click', closeModal);
+      $('fbNome').addEventListener('keydown', function(ev){ if (ev.key === 'Enter') $('fbSave').click(); });
+      if (!isNew) $('fbDel').addEventListener('click', function(){
+        if (!window.confirm('Excluir o fabricante ' + f.nome + '?')) return;
+        run('api_deleteFabricante', S.token, { nome: f.nome }).then(function(){ closeModal(); toast('Fabricante excluído.'); return refresh(); })
+          .catch(function(e){ msg($('fbMsg'), e.message); });
+      });
+      $('fbSave').addEventListener('click', function(){
+        var nome = $('fbNome').value.trim().toUpperCase();
+        if (!nome) { msg($('fbMsg'), 'Informe o nome do fabricante.'); $('fbNome').focus(); return; }
+        if (!isNew && nome === f.nome) { closeModal(); return; }
+        if (!isNew && (f.negocios || f.modelos) && !window.confirm('Renomear ' + f.nome + ' para ' + nome + '?\n\nSerão atualizados também ' + f.modelos + ' modelo(s) do catálogo e ' + f.negocios + ' negócio(s).')) return;
+        $('fbSave').disabled = true;
+        run('api_saveFabricante', S.token, isNew ? { nome: nome } : { antigo: f.nome, nome: nome }).then(function(){
+          closeModal(); toast(isNew ? 'Fabricante incluído.' : 'Fabricante renomeado.');
+          if (!isNew && S.lv.maq && S.lv.maq.f.fab === f.nome) S.lv.maq.f.fab = nome;
+          return refresh();
+        }).catch(function(e){ msg($('fbMsg'), e.message); $('fbSave').disabled = false; });
+      });
+    }
+
+    if (aba === 'mod') lv = listView({
+      key: 'maq', title: 'Máquinas', before: seg, placeholder: 'Buscar modelo ou fabricante…',
+      help: 'Catálogo de fabricantes e modelos usado nos negócios. Clique na linha para editar ou excluir.',
+      filters: [
+        { id:'fab', all:'Todos os fabricantes', opts: fabs, test: function(m, v){ return m.fabricante === v; } },
+        { id:'uso', all:'Em uso ou não', opts: simNao('Usados em negócios', 'Não usados'), test: function(m, v){ return v === 'com' ? m.usos > 0 : !m.usos; } }
+      ],
+      text: function(m){ return m.fabricante + ' ' + m.modelo; },
+      cols: [
+        { k:'fabricante', label:'Fabricante', html: function(m){ return esc(m.fabricante); } },
+        { k:'modelo', label:'Modelo', html: function(m){ return '<b>'+esc(m.modelo)+'</b>'; } },
+        { k:'usos', label:'Usado em', desc: true, html: function(m){ return m.usos ? m.usos + ' negócio(s)' : '<span class="sub">não usado</span>'; } }
+      ],
+      sort: { key:'fabricante', dir:1 },
+      newLabel: '+ Nova máquina', onNew: function(){ formMaq(null); }, onRow: formMaq,
+      count: function(l){ return l.length + ' modelo(s)'; }, empty: 'Nenhuma máquina com esses filtros.', none: 'Nenhuma máquina cadastrada.'
+    });
+    else lv = listView({
+      key: 'fab', title: 'Máquinas', before: seg, placeholder: 'Buscar fabricante…',
+      help: 'Fabricantes do catálogo. Clique na linha para renomear ou excluir; “ver modelos” abre a lista de modelos já filtrada.',
+      filters: [
+        { id:'mod', all:'Com ou sem modelos', opts: simNao('Com modelos', 'Sem modelos'), test: function(f, v){ return v === 'com' ? f.modelos > 0 : !f.modelos; } },
+        { id:'neg', all:'Com ou sem negócios', opts: simNao('Com negócios', 'Sem negócios'), test: function(f, v){ return v === 'com' ? f.negocios > 0 : !f.negocios; } }
+      ],
+      text: function(f){ return f.nome; },
+      cols: [
+        { k:'nome', label:'Fabricante', html: function(f){ return '<b>'+esc(f.nome)+'</b>'; } },
+        { k:'modelos', label:'Modelos', desc: true, html: function(f){ return f.modelos + ' modelo(s)' + (f.modelos ? ' <a href="#" class="lv-l" data-act="ver">ver modelos</a>' : ''); } },
+        { k:'negocios', label:'Negócios', desc: true, html: function(f){ return f.negocios ? f.negocios + ' negócio(s)' : '<span class="sub">nenhum</span>'; } }
+      ],
+      sort: { key:'nome', dir:1 },
+      newLabel: '+ Novo fabricante', onNew: function(){ formFab(null); }, onRow: formFab,
+      onAct: function(a, f){ if (a !== 'ver') return; S.lv.maq = S.lv.maq || { q:'', f:{}, sort:{ key:'fabricante', dir:1 } }; S.lv.maq.q = ''; S.lv.maq.f = { fab: f.nome }; S.mqAba = 'mod'; renderMaquinas(); },
+      count: function(l){ return l.length + ' fabricante(s)'; }, empty: 'Nenhum fabricante com esses filtros.', none: 'Nenhum fabricante cadastrado.'
+    });
+    $('mqSeg').addEventListener('click', function(ev){ var b = ev.target.closest('[data-seg]'); if (!b || b.getAttribute('data-seg') === aba) return; S.mqAba = b.getAttribute('data-seg'); renderMaquinas(); });
+    fitMain();
+    load();
+  }
+
+  // ---- Usuários
   function renderUsuarios(){
     if (!isAdmin()) { go('negocios'); return; }
-    $('main').innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><h1 style="margin:0">Usuários</h1><button class="btn" id="btnSenhaU" style="margin-left:auto">🔑 Trocar senha de usuário</button><button class="btn primary" id="btnNovoU">+ Novo usuário</button></div><div class="card" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Vendedor</th><th>Situação</th><th style="width:1%"></th></tr></thead><tbody id="ubody"><tr><td colspan="6" class="empty">Carregando…</td></tr></tbody></table></div></div>';
-    $('btnNovoU').addEventListener('click', function(){ openUsuarioForm(null); });
+    var us = [];
+    function sit(u){ return u.ativo ? (u.temSenha ? 'Ativo' : 'Sem senha') : 'Inativo'; }
+    var lv = listView({
+      key: 'usu', title: 'Usuários', placeholder: 'Buscar nome, e-mail ou vendedor…',
+      help: 'Clique na linha para editar o usuário (perfil, vendedor vinculado, acesso).',
+      filters: [
+        { id:'perfil', all:'Todos os perfis', opts: function(){ return ['Admin','Diretor','Gerente','Vendedor']; }, test: function(u, v){ return u.perfil === v; } },
+        { id:'sit', all:'Todas as situações', opts: function(){ return ['Ativo','Sem senha','Inativo']; }, test: function(u, v){ return sit(u) === v; } }
+      ],
+      text: function(u){ return (u.nome || '') + ' ' + u.email + ' ' + (u.vendedor || ''); },
+      tools: '<button class="btn small" id="btnSenhaU">🔑 Trocar senha de usuário</button>',
+      cols: [
+        { k:'nome', label:'Nome', html: function(u){ return '<b>'+esc(u.nome || '—')+'</b>'; } },
+        { k:'email', label:'E-mail', html: function(u){ return esc(u.email); } },
+        { k:'perfil', label:'Perfil', html: function(u){ return esc(u.perfil); } },
+        { k:'vendedor', label:'Vendedor', html: function(u){ return esc(u.vendedor || '—'); } },
+        { k:'sit', label:'Situação', val: sit, html: function(u){ var s = sit(u); return s === 'Ativo' ? '<span class="badge s-negociacao">Ativo</span>' : s === 'Sem senha' ? '<span class="badge s-proposta">Sem senha</span>' : '<span class="badge">Inativo</span>'; } },
+        { k:'_a', label:'', sort:false, w:'1%', cls:'lv-act', html: function(){ return '<button type="button" class="btn small" data-act="senha" title="Trocar a senha deste usuário">🔑 Trocar senha</button>'; } }
+      ],
+      sort: { key:'nome', dir:1 },
+      newLabel: '+ Novo usuário', onNew: function(){ openUsuarioForm(null); }, onRow: openUsuarioForm,
+      onAct: function(a, u){ if (a === 'senha') openTrocaSenha(us, u.email); },
+      count: function(l){ return l.length + ' usuário(s)'; }, empty: 'Nenhum usuário com esses filtros.', none: 'Nenhum usuário cadastrado.'
+    });
     $('btnSenhaU').addEventListener('click', function(){ openTrocaSenha(); });
-    run('api_listUsuarios', S.token).then(function(us){
-      $('ubody').innerHTML = us.map(function(u, i){
-        return '<tr data-i="'+i+'"><td><b>'+esc(u.nome)+'</b></td><td>'+esc(u.email)+'</td><td>'+esc(u.perfil)+'</td><td>'+esc(u.vendedor||'—')+'</td><td>'+(u.ativo ? (u.temSenha ? '<span class="badge s-negociacao">Ativo</span>' : '<span class="badge s-proposta">Sem senha</span>') : '<span class="badge">Inativo</span>')+'</td><td style="text-align:right"><button type="button" class="btn small btn-key" data-key="'+esc(u.email)+'" title="Trocar a senha deste usuário">🔑 Trocar senha</button></td></tr>';
-      }).join('');
-      $('ubody').addEventListener('click', function(ev){
-        var k = ev.target.closest('[data-key]'); if (k) { openTrocaSenha(us, k.getAttribute('data-key')); return; }
-        var tr = ev.target.closest('tr[data-i]'); if (tr) openUsuarioForm(us[Number(tr.getAttribute('data-i'))]); });
-    }).catch(function(e){ $('ubody').innerHTML = '<tr><td colspan="6"><div class="msg err">'+esc(e.message)+'</div></td></tr>'; });
+    fitMain();
+    run('api_listUsuarios', S.token).then(function(r){ us = r; lv.set(r); }).catch(function(e){ lv.error(e.message); });
   }
 
+  // ---- Vendedores
   function renderVendedoresTela(){
     if (!podeCatalogo()) { go('negocios'); return; }
-    $('main').innerHTML = '<div style="display:flex;align-items:baseline;gap:12px;margin-bottom:16px"><h1 style="margin:0">Vendedores</h1><span class="hint">cadastro e WhatsApp dos vendedores</span></div>' +
-      '<div class="card"><div class="fb-head">' +
-        '<input id="vdNome" placeholder="Nome do vendedor" aria-label="Nome do novo vendedor">' +
-        '<input id="vdFone" type="tel" inputmode="tel" placeholder="WhatsApp (51) 99999-8888" aria-label="WhatsApp do novo vendedor">' +
-        '<button class="btn primary" id="vdAdd">+ Incluir vendedor</button>' +
-        '<span class="hint">aparecem no campo Vendedor dos negócios; o WhatsApp é usado no botão “Cutucar vendedor”</span></div>' +
-        '<div id="vdMsg"></div><div class="fb-list" id="vdList"><div class="empty">Carregando…</div></div></div>';
-    renderVendedores();
-  }
-
-  function renderVendedores(){
-    var vs = [], edit = null;
-    function load(){ return run('api_listVendedores', S.token).then(function(r){ vs = r; fill(); })
-      .catch(function(e){ $('vdList').innerHTML = '<div class="msg err">'+esc(e.message)+'</div>'; }); }
-    function sync(){ return reload(); }
-    function fill(){
-      if (!$('vdList')) return;
-      var lista = vs.slice().sort(function(a, b){ return a.nome.localeCompare(b.nome, 'pt-BR'); });
-      $('vdList').innerHTML = lista.length ? lista.map(function(v){
-        var livre = !v.negocios && !v.usuarios, d = foneDig(v.telefone);
-        if (edit === v.nome) return '<div class="fb-i on" data-vd="'+esc(v.nome)+'"><input id="vdRenNome" class="vd-in" value="'+esc(v.nome)+'" aria-label="Nome do vendedor">' +
-          '<input id="vdRenFone" class="vd-in" type="tel" inputmode="tel" value="'+esc(v.telefone)+'" placeholder="WhatsApp" aria-label="WhatsApp do vendedor">' +
-          '<button class="btn small primary" data-vd-act="ok">Salvar</button><button class="btn small" data-vd-act="cancel">Cancelar</button></div>';
-        return '<div class="fb-i" data-vd="'+esc(v.nome)+'"><div class="fb-n"><b>'+esc(v.nome)+'</b>' +
-          '<span class="sub">'+(v.telefone ? esc(v.telefone) : '<span style="color:#b54708">sem WhatsApp</span>')+' · '+v.negocios+' negócio(s)</span></div>' +
-          (d.length >= 10 ? '<a class="btn small" href="https://wa.me/55'+d+'" target="_blank" rel="noopener" title="Abrir conversa no WhatsApp">WhatsApp</a>' : '') +
-          '<button class="btn small" data-vd-act="ed">Editar</button>' +
-          '<button class="btn small" data-vd-act="del"'+(livre ? '' : ' disabled title="Tem negócios ou usuário vinculado: não pode excluir"')+'>Excluir</button></div>';
-      }).join('') : '<div class="empty">Nenhum vendedor cadastrado.</div>';
-      if (edit && $('vdRenNome')) $('vdRenNome').focus();
-    }
-    function add(){
-      var nome = $('vdNome').value.trim(), tel = $('vdFone').value.trim();
-      if (!nome) { msg($('vdMsg'), 'Informe o nome do vendedor.'); $('vdNome').focus(); return; }
-      if (tel && foneDig(tel).length < 10) { msg($('vdMsg'), 'Informe o WhatsApp com DDD, ex.: (51) 99999-8888.'); $('vdFone').focus(); return; }
-      $('vdAdd').disabled = true;
-      run('api_saveVendedor', S.token, { nome: nome, telefone: tel }).then(function(){
-        toast('Vendedor incluído.'); $('vdNome').value = ''; $('vdFone').value = ''; msg($('vdMsg'), ''); return Promise.all([load(), sync()]);
-      }).catch(function(e){ msg($('vdMsg'), e.message); }).then(function(){ $('vdAdd').disabled = false; });
-    }
-    function save(){
-      var antigo = edit, v = vs.filter(function(x){ return x.nome === antigo; })[0];
-      var nome = $('vdRenNome').value.trim(), tel = $('vdRenFone').value.trim();
-      if (!nome) { msg($('vdMsg'), 'Informe o nome.'); return; }
-      if (tel && foneDig(tel).length < 10) { msg($('vdMsg'), 'Informe o WhatsApp com DDD, ex.: (51) 99999-8888.'); return; }
-      if (nome !== antigo && (v.negocios || v.usuarios) && !window.confirm('Renomear ' + antigo + ' para ' + nome + '?\n\nSerão atualizados também ' + v.negocios + ' negócio(s) e ' + v.usuarios + ' usuário(s).')) return;
-      run('api_saveVendedor', S.token, { antigo: antigo, nome: nome, telefone: tel }).then(function(){
-        toast('Vendedor salvo.'); edit = null; msg($('vdMsg'), ''); return Promise.all([load(), sync()]);
-      }).catch(function(e){ msg($('vdMsg'), e.message); });
-    }
-    $('vdAdd').addEventListener('click', add);
-    [$('vdNome'), $('vdFone')].forEach(function(el){ el.addEventListener('keydown', function(ev){ if (ev.key === 'Enter') add(); }); });
-    $('vdList').addEventListener('keydown', function(ev){ if (ev.target.classList.contains('vd-in')) { if (ev.key === 'Enter') save(); if (ev.key === 'Escape') { edit = null; fill(); } } });
-    $('vdList').addEventListener('click', function(ev){
-      var b = ev.target.closest('[data-vd-act]'); if (!b) return;
-      var nome = b.closest('[data-vd]').getAttribute('data-vd'), act = b.getAttribute('data-vd-act');
-      if (act === 'ed') { edit = nome; fill(); }
-      else if (act === 'cancel') { edit = null; fill(); }
-      else if (act === 'ok') save();
-      else if (act === 'del') {
-        if (!window.confirm('Excluir o vendedor ' + nome + '?')) return;
-        run('api_deleteVendedor', S.token, { nome: nome }).then(function(){ toast('Vendedor excluído.'); return Promise.all([load(), sync()]); })
+    var lv;
+    function temWa(v){ return foneDig(v.telefone).length >= 10; }
+    function load(){ return run('api_listVendedores', S.token).then(function(r){ lv.set(r); }).catch(function(e){ lv.error(e.message); }); }
+    function refresh(){ return Promise.all([load(), reload()]); }
+    function form(v){
+      var isNew = !v, livre = isNew || (!v.negocios && !v.usuarios);
+      openModal('<h2>'+(isNew ? 'Novo vendedor' : 'Editar vendedor')+'</h2><div id="vdMsg"></div><div class="form">' +
+        '<div class="full"><label for="vdNome">Nome *</label><input id="vdNome" value="'+esc(isNew ? '' : v.nome)+'"></div>' +
+        '<div class="full"><label for="vdFone">WhatsApp</label><input id="vdFone" type="tel" inputmode="tel" placeholder="(51) 99999-8888" value="'+esc(isNew ? '' : (v.telefone || ''))+'"></div></div>' +
+        '<p class="hint" style="margin:12px 0 0">O WhatsApp é usado no botão “Cutucar vendedor”.'+(isNew ? '' : ' '+v.negocios+' negócio(s) · '+(v.usuarios ? 'tem usuário vinculado' : 'sem usuário vinculado')+'.'+(livre ? '' : ' Ao renomear, eles são atualizados; por estar em uso, não pode ser excluído.'))+'</p>' +
+        '<div class="actions">' + (isNew ? '' : '<button class="btn" id="vdDel" style="margin-right:auto"'+(livre ? '' : ' disabled title="Tem negócios ou usuário vinculado: não pode excluir"')+'>Excluir</button>') +
+          '<button class="btn" id="vdCancel">Cancelar</button><button class="btn primary" id="vdSave">'+(isNew ? 'Incluir' : 'Salvar')+'</button></div>');
+      $('vdCancel').addEventListener('click', closeModal);
+      [$('vdNome'), $('vdFone')].forEach(function(el){ el.addEventListener('keydown', function(ev){ if (ev.key === 'Enter') $('vdSave').click(); }); });
+      if (!isNew) $('vdDel').addEventListener('click', function(){
+        if (!window.confirm('Excluir o vendedor ' + v.nome + '?')) return;
+        run('api_deleteVendedor', S.token, { nome: v.nome }).then(function(){ closeModal(); toast('Vendedor excluído.'); return refresh(); })
           .catch(function(e){ msg($('vdMsg'), e.message); });
-      }
+      });
+      $('vdSave').addEventListener('click', function(){
+        var nome = $('vdNome').value.trim(), tel = $('vdFone').value.trim();
+        if (!nome) { msg($('vdMsg'), 'Informe o nome do vendedor.'); $('vdNome').focus(); return; }
+        if (tel && foneDig(tel).length < 10) { msg($('vdMsg'), 'Informe o WhatsApp com DDD, ex.: (51) 99999-8888.'); $('vdFone').focus(); return; }
+        if (!isNew && nome !== v.nome && (v.negocios || v.usuarios) && !window.confirm('Renomear ' + v.nome + ' para ' + nome + '?\n\nSerão atualizados também ' + v.negocios + ' negócio(s) e ' + v.usuarios + ' usuário(s).')) return;
+        $('vdSave').disabled = true;
+        run('api_saveVendedor', S.token, isNew ? { nome: nome, telefone: tel } : { antigo: v.nome, nome: nome, telefone: tel }).then(function(){
+          closeModal(); toast(isNew ? 'Vendedor incluído.' : 'Vendedor salvo.'); return refresh();
+        }).catch(function(e){ msg($('vdMsg'), e.message); $('vdSave').disabled = false; });
+      });
+    }
+    lv = listView({
+      key: 'vend', title: 'Vendedores', placeholder: 'Buscar nome ou WhatsApp…',
+      help: 'Os vendedores aparecem no campo Vendedor dos negócios; o WhatsApp é usado no botão “Cutucar vendedor”. Clique na linha para editar ou excluir.',
+      filters: [
+        { id:'wa', all:'Com ou sem WhatsApp', opts: simNao('Com WhatsApp', 'Sem WhatsApp'), test: function(v, x){ return x === 'com' ? temWa(v) : !temWa(v); } },
+        { id:'neg', all:'Com ou sem negócios', opts: simNao('Com negócios', 'Sem negócios'), test: function(v, x){ return x === 'com' ? v.negocios > 0 : !v.negocios; } },
+        { id:'usu', all:'Com ou sem usuário', opts: simNao('Com usuário vinculado', 'Sem usuário'), test: function(v, x){ return x === 'com' ? v.usuarios > 0 : !v.usuarios; } }
+      ],
+      text: function(v){ return v.nome + ' ' + (v.telefone || '') + ' ' + foneDig(v.telefone); },
+      cols: [
+        { k:'nome', label:'Vendedor', html: function(v){ return '<b>'+esc(v.nome)+'</b>'; } },
+        { k:'telefone', label:'WhatsApp', html: function(v){ var d = foneDig(v.telefone);
+          return v.telefone ? esc(v.telefone) + (d.length >= 10 ? ' <a class="lv-l" href="https://wa.me/55'+d+'" target="_blank" rel="noopener" title="Abrir conversa no WhatsApp">abrir conversa</a>' : '') : '<span style="color:#b54708">sem WhatsApp</span>'; } },
+        { k:'negocios', label:'Negócios', desc: true, html: function(v){ return v.negocios ? v.negocios + ' negócio(s)' : '<span class="sub">nenhum</span>'; } },
+        { k:'usuarios', label:'Usuário vinculado', desc: true, html: function(v){ return v.usuarios ? 'sim' : '<span class="sub">não</span>'; } }
+      ],
+      sort: { key:'nome', dir:1 },
+      newLabel: '+ Novo vendedor', onNew: function(){ form(null); }, onRow: form,
+      count: function(l){ return l.length + ' vendedor(es)'; }, empty: 'Nenhum vendedor com esses filtros.', none: 'Nenhum vendedor cadastrado.'
     });
+    fitMain();
     load();
   }
 
