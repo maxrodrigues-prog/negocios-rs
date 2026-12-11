@@ -2593,7 +2593,15 @@ main.wide{padding-top:8px}
       out.push('');
     });
     if (st.modelo === 'curto') out.push('');
-    out.push('_Responda assim:_ *1* - sua resposta / *2* - …');
+    // v25: instrução de resposta com exemplo (com um negócio só, não precisa numerar)
+    if (itens.length > 1) {
+      out.push('📩 *Como responder:* escreva o número do item e a novidade, um por linha. Exemplo:');
+      out.push('1 - Cliente aprovou, fecha dia 20');
+      out.push('2 - Ainda sem retorno, ligo amanhã');
+    } else {
+      out.push('📩 *Como responder:* é só responder aqui mesmo com a novidade.');
+    }
+    out.push('');
     out.push('Obrigado! 🙏');
     if (S.user && S.user.nome) out.push('— *' + S.user.nome + '*');
     return out.join('\n');
