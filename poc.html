@@ -342,14 +342,14 @@ table.lv tbody tr[data-i]:hover .dm-txt{-webkit-line-clamp:6}
 .pf-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
 table.pf-t{font-size:12.5px;border-collapse:collapse;width:100%}
 table.pf-t th{position:static;background:#fafbfc;font-size:11px;padding:7px 6px;white-space:nowrap}
-table.pf-t td{padding:6px;border-top:1px solid #eef1f5}
-table.pf-t .pf-n{text-align:left;white-space:nowrap;position:sticky;left:0;background:#fff;z-index:1;min-width:210px;border-right:1px solid var(--line)}
+table.pf-t td{padding:6px 5px;border-top:1px solid #eef1f5}
+table.pf-t .pf-n{text-align:left;white-space:nowrap;position:sticky;left:0;background:#fff;z-index:1;min-width:190px;border-right:1px solid var(--line)}
 table.pf-t th.pf-n{background:#fafbfc}
-table.pf-t .pf-c{text-align:right;white-space:nowrap;min-width:64px}
+table.pf-t .pf-c{text-align:right;white-space:nowrap;min-width:54px}
 table.pf-t .pf-0{color:#d0d5dd;text-align:center}
 table.pf-t th.atual{color:var(--brand);box-shadow:inset 0 -2px 0 var(--brand-2)}
 table.pf-t th.extra,table.pf-t td.extra{color:var(--muted)}
-table.pf-t .pf-t{background:#f6f9fc;min-width:110px;border-left:1px solid var(--line)}
+table.pf-t .pf-t{background:#f6f9fc;min-width:96px;border-left:1px solid var(--line)}
 tr.pf-f{cursor:pointer}tr.pf-f:hover td.pf-n{background:#f3f8fd}
 tr.pf-f .pf-tog{display:inline-block;width:14px;color:var(--muted)}
 tr.pf-f .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
@@ -883,7 +883,8 @@ main.wide{padding-top:8px}
     });
     var fk = Object.keys(fabs).sort(function(a, b){ return fabs[b].v - fabs[a].v; });
     var maxCell = 1; fk.forEach(function(f){ Object.keys(fabs[f].c).forEach(function(c){ maxCell = Math.max(maxCell, fabs[f].c[c].v); }); });
-    function cor(f){ return f.charAt(0) === '(' ? '#98a2b3' : mqCor(f); }
+    var PF_CORES = ['#2b6cb0','#e08a00','#2e9b52','#8a4fbf','#d0457a','#0f7c8c','#7a5c2e','#5b6b2e','#c2571a','#475467'];
+    function cor(f){ return f.charAt(0) === '(' ? '#98a2b3' : PF_CORES[fk.indexOf(f) % PF_CORES.length]; }
     function cell(o, f, forte){
       if (!o || !o.q) return '<td class="pf-c pf-0">·</td>';
       var a = Math.min(1, o.v / maxCell), bg = o.v ? 'rgba(43,108,176,' + (0.08 + a * 0.42).toFixed(2) + ')' : 'transparent';
