@@ -135,6 +135,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .sec{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px}
 .eg{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
 .eg .full{grid-column:1/-1}
+.fone-a{display:flex;gap:12px;margin-top:4px;font-size:12.5px}.fone-a a{text-decoration:none}
 .eg input,.eg select,.eg textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
 .eg input:focus,.eg select:focus,.eg textarea:focus{outline:none;border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(43,108,176,.15)}
 .eg .chg{border-color:#d49b00;background:#fffbea}
@@ -441,7 +442,7 @@ td.nw{white-space:nowrap}
     for (var i = 1; i <= 42; i++) {
       var f = pick(Object.keys(fab)), d = new Date(); d.setDate(d.getDate() + Math.floor(rnd() * 160) - 45);
       var n = { ID: 'N' + ('000' + i).slice(-4), Vendedor: pick(vend), Cliente: pick(pref) + ' ' + pick(nomes), Cidade: pick(cid), Fabricante: f, Modelo: pick(fab[f]),
-        Tipo: rnd() < 0.08 ? '' : (rnd() < 0.85 ? 'Venda' : 'Locação'), Descricao: '', Situacao: pick(sitBag),
+        Tipo: rnd() < 0.08 ? '' : (rnd() < 0.85 ? 'Venda' : 'Locação'), Descricao: '', Telefone: i % 3 ? '(51) 9' + String(1000 + i * 37).slice(-4) + '-' + String(2000 + i * 53).slice(-4) : '', Situacao: pick(sitBag),
         PrevisaoFechamento: rnd() < 0.85 ? iso(d).slice(0,10) : '', Valor: rnd() < 0.9 ? Math.round(60 + rnd() * 900) * 1000 : '', Obs: '', CriadoPor: '', AtualizadoEm: '' };
       negs.push(n);
       var q = rnd() < 0.3 ? 0 : 1 + Math.floor(rnd() * 3);
@@ -729,12 +730,17 @@ td.nw{white-space:nowrap}
   S.sel = null; S.draft = null; S.orig = null; S.panelData = null; S.meio = 'WhatsApp';
 
   var DAY = 86400000;
-  var EDIT_FIELDS = ['Cliente','Cidade','Vendedor','Fabricante','Modelo','Tipo','Situacao','Valor','PrevisaoFechamento','Descricao','Obs'];
+  var EDIT_FIELDS = ['Cliente','Telefone','Cidade','Vendedor','Fabricante','Modelo','Tipo','Situacao','Valor','PrevisaoFechamento','Descricao','Obs'];
   function today(){ var d = new Date(); d.setHours(0,0,0,0); return d; }
   function parseISO(s){ var m = String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; }
   function isOpen(n){ return FECHADAS.indexOf(String(n.Situacao).toUpperCase()) === -1; }
   function sitU(n){ return String(n.Situacao||'').toUpperCase(); }
   function lastContactDays(n){ var u = S.ultimos[n.ID]; if (!u) return null; var d = parseISO(u.dataHora); return d ? Math.floor((today() - d) / DAY) : null; }
+  function foneDig(v){ var d = String(v||'').replace(/\D/g, ''); if (d.length >= 12 && d.indexOf('55') === 0) d = d.slice(2); return d; }
+  function foneLinks(v){
+    var d = foneDig(v); if (d.length < 10) return '';
+    return '<span class="fone-a"><a href="tel:+55'+d+'">📞 Ligar</a><a href="https://wa.me/55'+d+'" target="_blank" rel="noopener">WhatsApp</a></span>';
+  }
   function nq(q){ return q + (q === 1 ? ' negócio' : ' negócios'); }
   function sumV(a){ return a.reduce(function(t,n){ return t + (Number(n.Valor)||0); }, 0); }
   function sitColor(s){
@@ -783,7 +789,7 @@ td.nw{white-space:nowrap}
       if (f.vendedor && n.Vendedor !== f.vendedor) return false;
       if (f.fabricante && n.Fabricante !== f.fabricante) return false;
       if (!semSit && !sitOk(n)) return false;
-      if (q && [n.Cliente,n.Cidade,n.Modelo,n.Fabricante,n.Descricao,n.ID,n.Obs].join(' ').toLowerCase().indexOf(q) === -1) return false;
+      if (q && [n.Cliente,n.Cidade,n.Modelo,n.Fabricante,n.Descricao,n.ID,n.Obs,n.Telefone,foneDig(n.Telefone)].join(' ').toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
   }
@@ -804,7 +810,7 @@ td.nw{white-space:nowrap}
     var f = S.filtros, L = S.listas;
     $('main').innerHTML =
       '<div class="neg-head"><h1>Negócios</h1>' +
-        '<input type="search" id="fQ" placeholder="Buscar cliente, cidade, modelo, observação…" value="'+esc(f.q)+'">' +
+        '<input type="search" id="fQ" placeholder="Buscar cliente, telefone, cidade, modelo…" value="'+esc(f.q)+'">' +
         (seesAll() ? '<select id="fVend">'+options(L.vendedores, f.vendedor, 'Todos os vendedores')+'</select>' : '') +
         '<select id="fFab">'+options(L.fabricantes, f.fabricante, 'Todos os fabricantes')+'</select>' +
         '<button class="btn small" id="fClear">Limpar</button>' +
@@ -880,7 +886,7 @@ td.nw{white-space:nowrap}
       var u = S.ultimos[n.ID], dias = lastContactDays(n), prev = parseISO(n.PrevisaoFechamento);
       var venc = prev && prev < hoje && isOpen(n);
       return '<tr data-id="'+esc(n.ID)+'"'+(S.sel === n.ID ? ' class="sel"' : '')+'>' +
-        '<td><b>'+esc(n.Cliente)+'</b><div class="sub">'+esc(n.Cidade||'')+'</div><div class="sub only-md">'+esc(((n.Fabricante||'')+' '+(n.Modelo||'')).trim())+'</div></td>' +
+        '<td><b>'+esc(n.Cliente)+'</b><div class="sub">'+esc([n.Cidade, n.Telefone].filter(Boolean).join(' · '))+'</div><div class="sub only-md">'+esc(((n.Fabricante||'')+' '+(n.Modelo||'')).trim())+'</div></td>' +
         '<td class="hide-sm">'+esc(n.Vendedor)+'</td>' +
         '<td class="hide-sm">'+esc(((n.Fabricante||'')+' '+(n.Modelo||'')).trim() || '—')+'<div class="sub">'+esc(n.Tipo||'')+'</div></td>' +
         '<td>'+badge(n.Situacao)+'</td>' +
@@ -907,13 +913,13 @@ td.nw{white-space:nowrap}
     var quando = p2(agora.getDate()) + '/' + p2(agora.getMonth() + 1) + '/' + agora.getFullYear() + ' ' + p2(agora.getHours()) + ':' + p2(agora.getMinutes());
     // tipos: s texto · d data · t data/hora · m valor R$ · n número
     var H = [
-      ['ID','s',9], ['Cliente','s',34], ['Cidade','s',18], ['Vendedor','s',14], ['Fabricante','s',16], ['Modelo','s',16], ['Tipo','s',10],
+      ['ID','s',9], ['Cliente','s',34], ['Telefone','s',17], ['Cidade','s',18], ['Vendedor','s',14], ['Fabricante','s',16], ['Modelo','s',16], ['Tipo','s',10],
       ['Situação','s',20], ['Previsão fechamento','d',13], ['Valor (R$)','m',15], ['Próximo retorno','d',13], ['Próximo passo','s',38],
       ['Último contato','t',16], ['Meio','s',11], ['Contatos','n',9], ['Descrição','s',30], ['Observações','s',40]
     ];
     var data = rows.map(function(n){
       var u = S.ultimos[n.ID] || {};
-      return [n.ID, n.Cliente, n.Cidade, n.Vendedor, n.Fabricante, n.Modelo, n.Tipo, n.Situacao, n.PrevisaoFechamento,
+      return [n.ID, n.Cliente, n.Telefone, n.Cidade, n.Vendedor, n.Fabricante, n.Modelo, n.Tipo, n.Situacao, n.PrevisaoFechamento,
         (n.Valor === '' || n.Valor == null || isNaN(Number(n.Valor))) ? '' : Number(n.Valor), u.retorno || '', u.proximo || '',
         u.dataHora || '', u.meio || '', u.qtd || '', n.Descricao, n.Obs];
     });
@@ -1311,7 +1317,7 @@ td.nw{white-space:nowrap}
     return S.negocios.filter(function(n){
       if (f.fabricante && n.Fabricante !== f.fabricante) return false;
       if (!sitOk(n)) return false;
-      if (q && [n.Cliente,n.Cidade,n.Modelo,n.Fabricante,n.Descricao,n.ID,n.Obs].join(' ').toLowerCase().indexOf(q) === -1) return false;
+      if (q && [n.Cliente,n.Cidade,n.Modelo,n.Fabricante,n.Descricao,n.ID,n.Obs,n.Telefone,foneDig(n.Telefone)].join(' ').toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
   }
@@ -1527,13 +1533,14 @@ td.nw{white-space:nowrap}
     var dados =
       '<section class="nm-dados"><div class="nm-cont-h"><span class="dados-t">Dados do negócio</span></div><div class="eg">' +
         fld('Cliente', 'Cliente *', inp('Cliente'), true) +
+        fld('Telefone', 'Telefone', inp('Telefone', 'tel', ' placeholder="(51) 99999-8888" inputmode="tel" autocomplete="off"') + '<div id="pfFoneA">'+foneLinks(n.Telefone)+'</div>') +
         fld('Cidade', 'Cidade', inp('Cidade')) +
         fld('Vendedor', 'Vendedor *', sel('Vendedor', L.vendedores, 'Selecione', !seesAll())) +
         fld('Fabricante', 'Fabricante', sel('Fabricante', L.fabricantes, 'Selecione')) +
         fld('Modelo', 'Modelo', '<select id="pf_Modelo" data-f="Modelo"></select>') +
         fld('Tipo', 'Tipo', sel('Tipo', L.tipos, 'Selecione')) +
         fld('Valor', 'Valor (R$)', inp('Valor', 'number', ' min="0" step="1000"')) +
-        fld('PrevisaoFechamento', 'Previsão de fechamento', inp('PrevisaoFechamento', 'date'), true) +
+        fld('PrevisaoFechamento', 'Previsão de fechamento', inp('PrevisaoFechamento', 'date')) +
         fld('Descricao', 'Descrição do equipamento / acessório', inp('Descricao'), true) +
         fld('Obs', 'Observações', '<textarea id="pf_Obs" data-f="Obs" rows="5" placeholder="Anotações gerais sobre o negócio">'+esc(n.Obs||'')+'</textarea>', true) +
       '</div></section>';
@@ -1585,6 +1592,7 @@ td.nw{white-space:nowrap}
 
     fillModelos();
     markChanges();
+    if ($('pf_Telefone')) $('pf_Telefone').addEventListener('input', function(){ $('pfFoneA').innerHTML = foneLinks(this.value); });
     $('pClose').addEventListener('click', closePanel);
     if ($('pPrev')) $('pPrev').addEventListener('click', function(){ if (pos > 0) selectRow(ids[pos-1]); });
     if ($('pNext')) $('pNext').addEventListener('click', function(){ if (pos < ids.length-1) selectRow(ids[pos+1]); });
@@ -1782,6 +1790,7 @@ td.nw{white-space:nowrap}
 
   function savePanel(){
     var d = S.draft; if (!d) return;
+    if (d.Telefone && foneDig(d.Telefone).length > 0 && foneDig(d.Telefone).length < 10 && !window.confirm('O telefone "' + d.Telefone + '" parece incompleto (falta o DDD?). Salvar assim mesmo?')) return;
     if (!String(d.Cliente||'').trim()) { toast('Informe o cliente.', true); $('pf_Cliente').focus(); return; }
     if (!d.Vendedor) { toast('Escolha o vendedor.', true); return; }
     var btn = $('pSave'); btn.disabled = true;
@@ -1908,6 +1917,7 @@ td.nw{white-space:nowrap}
       '<h2>'+(isNew ? 'Novo negócio' : 'Editar negócio · '+esc(n.ID))+'</h2><div id="nMsg"></div>' +
       '<div class="form">' +
         '<div class="full"><label for="nCliente">Cliente *</label><input id="nCliente" value="'+esc(n.Cliente||'')+'"></div>' +
+        '<div><label for="nFone">Telefone</label><input id="nFone" type="tel" inputmode="tel" value="'+esc(n.Telefone||'')+'" placeholder="(51) 99999-8888"></div>' +
         '<div><label for="nCidade">Cidade</label><input id="nCidade" value="'+esc(n.Cidade||'')+'"></div>' +
         '<div><label for="nVend">Vendedor *</label><select id="nVend"'+(seesAll()?'':' disabled')+'>'+options(L.vendedores, n.Vendedor, 'Selecione')+'</select></div>' +
         '<div><label for="nFab">Fabricante</label><select id="nFab">'+options(L.fabricantes, n.Fabricante, 'Selecione')+'</select></div>' +
@@ -1931,7 +1941,7 @@ td.nw{white-space:nowrap}
     $('nFab').addEventListener('change', fillModelos);
     $('nCancel').addEventListener('click', closeModal);
     $('nSave').addEventListener('click', function(){
-      var data = { ID: isNew ? '' : n.ID, Cliente: $('nCliente').value, Cidade: $('nCidade').value, Vendedor: $('nVend').value,
+      var data = { ID: isNew ? '' : n.ID, Cliente: $('nCliente').value, Telefone: $('nFone').value, Cidade: $('nCidade').value, Vendedor: $('nVend').value,
         Fabricante: $('nFab').value, Modelo: $('nMod').value, Tipo: $('nTipo').value, Situacao: $('nSit').value,
         Valor: $('nValor').value, PrevisaoFechamento: $('nPrev').value, Descricao: $('nDesc').value, Obs: $('nObs').value };
       if (!data.Cliente.trim()) { msg($('nMsg'), 'Informe o cliente.'); return; }
