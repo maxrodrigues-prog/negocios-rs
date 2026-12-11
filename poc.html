@@ -2729,7 +2729,7 @@ main.wide{padding-top:8px}
     }).catch(function(e){ toast('Registrei ' + feitos + ' de ' + ids.length + ': ' + e.message, true); })
       .then(function(){ writeCache({ user:S.user, listas:S.listas, negocios:S.negocios, ultimos:S.ultimos }); refreshList(); recarregarPainel(ids); done(); });
   }
-  /** v22: se a janela do negócio está aberta atrás da mensagem, recarrega o histórico dela (o contato registrado aparece ao fechar). */
+  /** v26: se a janela do negócio está aberta atrás da mensagem, recarrega o histórico dela (o contato registrado aparece ao fechar). */
   function recarregarPainel(ids){
     var id = S.sel, ov = $('negOv');
     if (!id || ids.indexOf(id) === -1 || !ov || ov.classList.contains('hidden') || !S.panelData) return;
