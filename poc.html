@@ -263,7 +263,7 @@ main.wide .mq-split{overflow:hidden;grid-template-rows:minmax(0,1fr);align-items
 .mq-fab .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .mq-fab .t b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mq-fab .t .sub{font-size:11.5px}
-.mq-fab .t .mq-bar{width:100%;height:4px;margin-top:3px}
+.mq-fab .t .mq-bar{flex:none;display:block;width:100%;max-width:none;height:4px;margin-top:4px}
 .mq-fab .ed{opacity:0;width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none}
 .mq-fab:hover .ed,.mq-fab.on .ed{opacity:1}.mq-fab .ed:hover{background:#dbe7f4;color:var(--brand)}
 .av{width:34px;height:34px;border-radius:10px;color:#fff;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:none;letter-spacing:.02em}
@@ -2017,7 +2017,7 @@ td.nw{white-space:nowrap}
         '<span class="help" title="Catálogo de fabricantes e modelos usado nos negócios. Clique num fabricante para ver só os modelos dele; clique num modelo para editar. Os números vêm dos negócios cadastrados.">?</span>' +
         '<span class="lv-r"><button class="btn small" id="mqNovoFab">+ Novo fabricante</button><button class="btn primary" id="mqNovo">+ Nova máquina</button></span>' +
       '</div>' +
-      '<div class="kpi-strip" id="mqKpis"></div>' +
+      '<div class="kpi-strip" id="mqKpis" style="grid-template-columns:repeat(6,minmax(130px,1fr))"></div>' +
       '<div class="mq-split fill">' +
         '<aside class="mq-fabs" id="mqFabs"><div class="empty">Carregando…</div></aside>' +
         '<section class="mq-main"><div class="mq-main-h" id="mqHead"></div>' +
@@ -2083,7 +2083,7 @@ td.nw{white-space:nowrap}
       // fabricantes
       var maxNeg = 1; fabsOrd().forEach(function(f){ maxNeg = Math.max(maxNeg, (fabStats[f] || {}).negocios || 0); });
       $('mqFabs').innerHTML = '<div class="mq-fabs-h">Fabricantes<span>'+data.fabricantes.length+'</span></div>' +
-        '<button type="button" class="mq-fab'+(!st.fab ? ' on' : '')+'" data-fab=""><span class="av all">∗</span><span class="t"><b>Todos</b><span class="sub">'+all.length+' modelo(s)</span></span></button>' +
+        '<button type="button" class="mq-fab'+(!st.fab ? ' on' : '')+'" data-fab=""><span class="av all">▦</span><span class="t"><b>Todos</b><span class="sub">'+all.length+' modelo(s)</span></span></button>' +
         fabsOrd().map(function(f){
           var n = modsDe(f).length, fs = fabStats[f] || { negocios:0, valor:0 }, neg = Math.max(fs.negocios, (data.usosFab || {})[f] || 0);
           return '<button type="button" class="mq-fab'+(st.fab === f ? ' on' : '')+'" data-fab="'+esc(f)+'">' +
@@ -2100,7 +2100,7 @@ td.nw{white-space:nowrap}
           '<div class="mq-ttl"><b>'+esc(st.fab)+'</b><span class="sub">'+modsDe(st.fab).length+' modelo(s) · '+fs.negocios+' negócio(s) · '+money(fs.valor)+' em aberto</span></div>' +
           '<button class="btn small" id="mqFabEd">✎ Editar fabricante</button><button class="btn small" id="mqAddHere">+ Modelo '+esc(st.fab)+'</button>';
       } else {
-        $('mqHead').innerHTML = '<span class="av lg all">∗</span><div class="mq-ttl"><b>Todos os modelos</b><span class="sub">'+all.length+' modelo(s) de '+data.fabricantes.length+' fabricante(s)</span></div>';
+        $('mqHead').innerHTML = '<span class="av lg all">▦</span><div class="mq-ttl"><b>Todos os modelos</b><span class="sub">'+all.length+' modelo(s) de '+data.fabricantes.length+' fabricante(s)</span></div>';
       }
 
       // modelos
