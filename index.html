@@ -369,6 +369,7 @@ td.nw{white-space:nowrap}
       <button data-view="painel">Painel</button>
       <button data-view="negocios">Negócios</button>
       <button data-view="maquinas" id="navMaq" class="hidden">Máquinas</button>
+      <button data-view="vendedores" id="navVend" class="hidden">Vendedores</button>
       <button data-view="usuarios" id="navUsuarios" class="hidden">Usuários</button>
       <button data-view="acessos" id="navAcessos" class="hidden">Acessos</button>
     </nav>
@@ -599,7 +600,7 @@ td.nw{white-space:nowrap}
   function showApp(view){
     $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
     $('userName').textContent = S.user.nome + ' · ' + S.user.perfil;
-    $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !podeCatalogo()); $('navAcessos').classList.toggle('hidden', !isAdmin());
+    $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !podeCatalogo()); $('navVend').classList.toggle('hidden', !podeCatalogo()); $('navAcessos').classList.toggle('hidden', !isAdmin());
     go(view || currentView || 'negocios');
     trackStart();
   }
@@ -613,7 +614,7 @@ td.nw{white-space:nowrap}
       if (!cached) { showApp(view); return; }
       // já está na tela: atualiza sem perder filtros, ordenação nem o painel aberto
       $('userName').textContent = S.user.nome + ' · ' + S.user.perfil;
-      $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !podeCatalogo()); $('navAcessos').classList.toggle('hidden', !isAdmin());
+      $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !podeCatalogo()); $('navVend').classList.toggle('hidden', !podeCatalogo()); $('navAcessos').classList.toggle('hidden', !isAdmin());
       if (currentView === 'negocios') refreshList();
       else if (currentView === 'painel') renderPainel();
     }).catch(function(e){ if (e.message.indexOf('SESSAO') === -1 && S.token && !cached) showLogin(e.message); });
@@ -634,6 +635,7 @@ td.nw{white-space:nowrap}
     else if (view === 'detalhe') renderDetalhe(arg);
     else if (view === 'usuarios') renderUsuarios();
     else if (view === 'maquinas') renderMaquinas();
+    else if (view === 'vendedores') renderVendedoresTela();
     else if (view === 'acessos') renderAcessos();
   }
   // Na tela de negócios (desktop) a página não rola: o topo fica fixo e só a tabela/painel rolam.
@@ -758,7 +760,7 @@ td.nw{white-space:nowrap}
   function cutucarHtml(n){
     if (!seesAll() || !n || !n.ID || !n.Vendedor) return '';
     var d = foneDig(foneVend(n.Vendedor));
-    if (d.length < 10) return '<span class="fone-a"><span class="hint">Vendedor sem WhatsApp cadastrado'+(isAdmin() ? ' (aba Usuários)' : '')+'</span></span>';
+    if (d.length < 10) return '<span class="fone-a"><span class="hint">Vendedor sem WhatsApp cadastrado'+(podeCatalogo() ? ' (aba Vendedores)' : '')+'</span></span>';
     if (!horarioCutucar()) return '<span class="fone-a"><span class="hint" title="Para não incomodar fora do expediente">📲 Cutucar: liberado das 8h às 18h</span></span>';
     return '<span class="fone-a"><a href="#" id="pfCutucar" title="Abre o WhatsApp com a mensagem pronta para '+esc(n.Vendedor)+'">📲 Cutucar vendedor</a></span>';
   }
@@ -1673,7 +1675,7 @@ td.nw{white-space:nowrap}
 
   // ------------------------------------------------------------ controle de acesso: tempo ativo por tela
   var TRACK = { id: null, starting: false, view: null, acc: {}, last: Date.now(), lastAct: Date.now() };
-  var TELAS = { painel:'Painel', negocios:'Negócios', maquinas:'Máquinas', usuarios:'Usuários', acessos:'Acessos', detalhe:'Negócios' };
+  var TELAS = { painel:'Painel', negocios:'Negócios', maquinas:'Máquinas', vendedores:'Vendedores', usuarios:'Usuários', acessos:'Acessos', detalhe:'Negócios' };
   function curTela(){
     if (!S.user || $('appView').classList.contains('hidden')) return null;
     if (currentView === 'negocios' && $('negOv') && !$('negOv').classList.contains('hidden')) return 'Negócio (janela)';
@@ -1995,14 +1997,7 @@ td.nw{white-space:nowrap}
   // ------------------------------------------------------------ usuários
   function renderUsuarios(){
     if (!isAdmin()) { go('negocios'); return; }
-    $('main').innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><h1 style="margin:0">Usuários</h1><button class="btn" id="btnSenhaU" style="margin-left:auto">🔑 Trocar senha de usuário</button><button class="btn primary" id="btnNovoU">+ Novo usuário</button></div><div class="card" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Vendedor</th><th>Situação</th><th style="width:1%"></th></tr></thead><tbody id="ubody"><tr><td colspan="6" class="empty">Carregando…</td></tr></tbody></table></div></div>' +
-      '<div class="card" style="margin-top:16px"><div class="fb-head"><h2>Vendedores</h2>' +
-        '<input id="vdNome" placeholder="Nome do vendedor" aria-label="Nome do novo vendedor">' +
-        '<input id="vdFone" type="tel" inputmode="tel" placeholder="WhatsApp (51) 99999-8888" aria-label="WhatsApp do novo vendedor">' +
-        '<button class="btn primary" id="vdAdd">+ Incluir vendedor</button>' +
-        '<span class="hint">aparecem no campo Vendedor dos negócios; o WhatsApp é usado no botão “Cutucar vendedor”</span></div>' +
-        '<div id="vdMsg"></div><div class="fb-list" id="vdList"><div class="empty">Carregando…</div></div></div>';
-    renderVendedores();
+    $('main').innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><h1 style="margin:0">Usuários</h1><button class="btn" id="btnSenhaU" style="margin-left:auto">🔑 Trocar senha de usuário</button><button class="btn primary" id="btnNovoU">+ Novo usuário</button></div><div class="card" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Vendedor</th><th>Situação</th><th style="width:1%"></th></tr></thead><tbody id="ubody"><tr><td colspan="6" class="empty">Carregando…</td></tr></tbody></table></div></div>';
     $('btnNovoU').addEventListener('click', function(){ openUsuarioForm(null); });
     $('btnSenhaU').addEventListener('click', function(){ openTrocaSenha(); });
     run('api_listUsuarios', S.token).then(function(us){
@@ -2013,6 +2008,18 @@ td.nw{white-space:nowrap}
         var k = ev.target.closest('[data-key]'); if (k) { openTrocaSenha(us, k.getAttribute('data-key')); return; }
         var tr = ev.target.closest('tr[data-i]'); if (tr) openUsuarioForm(us[Number(tr.getAttribute('data-i'))]); });
     }).catch(function(e){ $('ubody').innerHTML = '<tr><td colspan="6"><div class="msg err">'+esc(e.message)+'</div></td></tr>'; });
+  }
+
+  function renderVendedoresTela(){
+    if (!podeCatalogo()) { go('negocios'); return; }
+    $('main').innerHTML = '<div style="display:flex;align-items:baseline;gap:12px;margin-bottom:16px"><h1 style="margin:0">Vendedores</h1><span class="hint">cadastro e WhatsApp dos vendedores</span></div>' +
+      '<div class="card"><div class="fb-head">' +
+        '<input id="vdNome" placeholder="Nome do vendedor" aria-label="Nome do novo vendedor">' +
+        '<input id="vdFone" type="tel" inputmode="tel" placeholder="WhatsApp (51) 99999-8888" aria-label="WhatsApp do novo vendedor">' +
+        '<button class="btn primary" id="vdAdd">+ Incluir vendedor</button>' +
+        '<span class="hint">aparecem no campo Vendedor dos negócios; o WhatsApp é usado no botão “Cutucar vendedor”</span></div>' +
+        '<div id="vdMsg"></div><div class="fb-list" id="vdList"><div class="empty">Carregando…</div></div></div>';
+    renderVendedores();
   }
 
   function renderVendedores(){
