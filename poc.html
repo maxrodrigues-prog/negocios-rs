@@ -251,6 +251,38 @@ table.lv td.lv-act{text-align:right;white-space:nowrap}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.on{background:var(--brand);color:#fff;font-weight:600}
 @media (pointer:coarse){.seg button{height:38px}}
+/* ---- v21: Máquinas (fabricantes à esquerda, modelos à direita) ---- */
+.mq-split{display:grid;grid-template-columns:270px minmax(0,1fr);gap:12px;align-items:start}
+main.wide .mq-split{overflow:hidden;grid-template-rows:minmax(0,1fr);align-items:stretch}
+.mq-fabs{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;overflow:auto;display:flex;flex-direction:column;gap:2px;min-height:0}
+.mq-fabs-h{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:6px 8px 8px}
+.mq-fabs-h span{background:var(--gray-bg);border-radius:999px;padding:1px 8px;font-size:11px}
+.mq-fab{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:10px;padding:8px;cursor:pointer;font:inherit;color:inherit;position:relative;flex:none}
+.mq-fab:hover{background:#f6f9fc}
+.mq-fab.on{background:#eef5fc;border-color:#bcd3ec}
+.mq-fab .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mq-fab .t b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mq-fab .t .sub{font-size:11.5px}
+.mq-fab .t .mq-bar{width:100%;height:4px;margin-top:3px}
+.mq-fab .ed{opacity:0;width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none}
+.mq-fab:hover .ed,.mq-fab.on .ed{opacity:1}.mq-fab .ed:hover{background:#dbe7f4;color:var(--brand)}
+.av{width:34px;height:34px;border-radius:10px;color:#fff;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:none;letter-spacing:.02em}
+.av.all{background:linear-gradient(135deg,#64748b,#94a3b8);font-size:18px}
+.av.lg{width:44px;height:44px;border-radius:12px;font-size:16px}
+.mq-main{background:#fff;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.mq-main-h{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fbfcfe,#fff);flex:none}
+.mq-ttl{flex:1;min-width:0;display:flex;flex-direction:column}.mq-ttl b{font-size:17px}.mq-ttl .sub{font-size:12.5px}
+main.wide .mq-main .table-wrap{flex:1 1 auto;min-height:0;overflow:auto}
+.mq-t td{vertical-align:middle}.mq-t .num{text-align:right;white-space:nowrap}
+.mq-m{display:flex;align-items:center;gap:10px}.mq-m .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.mq-m .sub{font-size:11.5px}
+.mq-use{display:flex;align-items:center;gap:8px}.mq-use b{font-size:13px;min-width:18px}
+.mq-bar{display:inline-block;flex:1;height:6px;border-radius:3px;background:var(--gray-bg);overflow:hidden;max-width:160px}.mq-bar i{display:block;height:100%;border-radius:3px}
+.tag-off{display:inline-block;font-size:11.5px;color:#98a2b3;border:1px dashed #d0d5dd;border-radius:999px;padding:1px 8px}
+.mq-t tbody tr[data-i]:hover .lv-l{text-decoration:underline}
+.mq-empty{text-align:center;padding:44px 10px;color:var(--muted)}.mq-empty .ic{font-size:34px;margin-bottom:6px}.mq-empty b{display:block;color:var(--text);font-size:15px;margin-bottom:4px}.mq-empty p{margin:0 0 12px}
+@media (max-width:1023px){.mq-split{grid-template-columns:1fr}.mq-fabs{flex-direction:row;overflow-x:auto;padding:6px}.mq-fabs-h{display:none}.mq-fab{width:auto;min-width:190px}.mq-fab .ed{opacity:1}}
+@media (max-width:700px){.mq-t th:nth-child(5),.mq-t td:nth-child(5),.mq-t th:nth-child(3),.mq-t td:nth-child(3){display:none}}
 /* ---- v19 (POC): Dados do negócio com rótulo ao lado do valor ---- */
 .nm-dados .eg{gap:8px 14px}
 .nm-dados .eg>div{display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:8px;align-items:start}
@@ -1969,31 +2001,153 @@ td.nw{white-space:nowrap}
   }
   function simNao(com, sem){ return function(){ return [['com', com], ['sem', sem]]; }; }
 
-  // ---- Máquinas: duas listas no mesmo padrão (Modelos | Fabricantes)
+  // ---- Máquinas (v21): fabricantes à esquerda, modelos à direita com números dos negócios
+  var MQ_CORES = ['#1f4e78','#2e7d5b','#8a4fbf','#c2571a','#0f7c8c','#b83b5e','#5b6b2e','#7a5c2e'];
+  function mqCor(nome){ var h = 0; String(nome).split('').forEach(function(ch){ h = (h * 31 + ch.charCodeAt(0)) >>> 0; }); return MQ_CORES[h % MQ_CORES.length]; }
+  function mqIni(nome){ var p = String(nome).trim().split(/\s+/); return ((p[0] || '')[0] + ((p[1] || p[0] || '')[p[1] ? 0 : 1] || '')).toUpperCase(); }
   function renderMaquinas(){
     if (!podeCatalogo()) { go('negocios'); return; }
-    var aba = S.mqAba || 'mod', data = { fabricantes: [], maquinas: [], usosFab: {} }, lv;
-    var seg = '<div class="seg" id="mqSeg" role="tablist"><button type="button" data-seg="mod"'+(aba === 'mod' ? ' class="on"' : '')+'>Modelos</button><button type="button" data-seg="fab"'+(aba === 'fab' ? ' class="on"' : '')+'>Fabricantes</button></div>';
-    function fabs(){ return data.fabricantes.slice().sort(cmpTxt); }
-    function fabRows(){
-      var nm = {}; data.maquinas.forEach(function(m){ nm[m.fabricante] = (nm[m.fabricante] || 0) + 1; });
-      return data.fabricantes.map(function(f){ return { nome: f, modelos: nm[f] || 0, negocios: (data.usosFab || {})[f] || 0 }; });
+    var st = S.mq = S.mq || { fab:'', q:'', uso:'', sort:{ key:'negocios', dir:-1 } };
+    var data = { fabricantes: [], maquinas: [], usosFab: {} }, stats = {}, fabStats = {};
+    $('main').innerHTML =
+      '<div class="neg-head"><h1>Máquinas</h1>' +
+        '<input type="search" id="mqQ" placeholder="Buscar modelo ou fabricante…" value="'+esc(st.q)+'">' +
+        '<select id="mqUso" aria-label="Uso"><option value="">Em uso ou não</option><option value="com">Usados em negócios</option><option value="sem">Não usados</option></select>' +
+        '<button class="btn small" id="mqClear">Limpar</button>' +
+        '<span class="help" title="Catálogo de fabricantes e modelos usado nos negócios. Clique num fabricante para ver só os modelos dele; clique num modelo para editar. Os números vêm dos negócios cadastrados.">?</span>' +
+        '<span class="lv-r"><button class="btn small" id="mqNovoFab">+ Novo fabricante</button><button class="btn primary" id="mqNovo">+ Nova máquina</button></span>' +
+      '</div>' +
+      '<div class="kpi-strip" id="mqKpis"></div>' +
+      '<div class="mq-split fill">' +
+        '<aside class="mq-fabs" id="mqFabs"><div class="empty">Carregando…</div></aside>' +
+        '<section class="mq-main"><div class="mq-main-h" id="mqHead"></div>' +
+          '<div class="table-wrap"><table class="lv mq-t"><thead><tr>' +
+            '<th class="sort" data-k="modelo">Modelo<span class="arr">▲</span></th>' +
+            '<th class="sort" data-k="negocios" style="width:22%">Negócios<span class="arr">▲</span></th>' +
+            '<th class="sort num" data-k="aberto">Em aberto<span class="arr">▲</span></th>' +
+            '<th class="sort num" data-k="valor">Valor em aberto<span class="arr">▲</span></th>' +
+            '<th class="sort num" data-k="ganhos">Fechados<span class="arr">▲</span></th>' +
+            '<th style="width:1%"></th>' +
+          '</tr></thead><tbody id="mqBody"></tbody></table></div>' +
+        '</section>' +
+      '</div>' +
+      '<div class="lv-count" id="mqCount"></div>';
+    $('mqUso').value = st.uso;
+
+    function calc(){
+      stats = {}; fabStats = {};
+      (S.negocios || []).forEach(function(n){
+        if (!n.Fabricante) return;
+        var k = n.Fabricante + '|' + (n.Modelo || ''), s = stats[k] = stats[k] || { negocios:0, aberto:0, valor:0, ganhos:0, valorG:0 };
+        var f = fabStats[n.Fabricante] = fabStats[n.Fabricante] || { negocios:0, valor:0 };
+        s.negocios++; f.negocios++;
+        if (isOpen(n)) { s.aberto++; s.valor += Number(n.Valor) || 0; f.valor += Number(n.Valor) || 0; }
+        else if (isGanha(n)) { s.ganhos++; s.valorG += Number(n.Valor) || 0; }
+      });
+      data.maquinas.forEach(function(m){
+        var s = stats[m.fabricante + '|' + m.modelo] || { negocios:0, aberto:0, valor:0, ganhos:0, valorG:0 };
+        m.negocios = Math.max(s.negocios, m.usos || 0); m.aberto = s.aberto; m.valor = s.valor; m.ganhos = s.ganhos; m.valorG = s.valorG;
+      });
     }
     function load(){
-      return run('api_listMaquinas', S.token).then(function(r){ data = r; data.usosFab = r.usosFab || {}; lv.set(aba === 'mod' ? r.maquinas : fabRows()); })
-        .catch(function(e){ lv.error(e.message); });
+      return run('api_listMaquinas', S.token).then(function(r){
+        data = r; data.usosFab = r.usosFab || {};
+        if (st.fab && data.fabricantes.indexOf(st.fab) === -1) st.fab = '';
+        calc(); draw();
+      }).catch(function(e){ $('mqBody').innerHTML = '<tr><td colspan="6"><div class="msg err">'+esc(e.message)+'</div></td></tr>'; });
     }
-    function refresh(){ return Promise.all([load(), reload()]); }
+    function refresh(){ return Promise.all([reload()]).then(load); }
+    function fabsOrd(){ return data.fabricantes.slice().sort(cmpTxt); }
+    function modsDe(f){ return data.maquinas.filter(function(m){ return m.fabricante === f; }); }
+
+    function draw(){
+      if (!$('mqBody')) return;
+      var q = st.q.trim().toLowerCase();
+      var all = data.maquinas;
+      var emUso = all.filter(function(m){ return m.negocios > 0; }).length;
+      var vAberto = all.reduce(function(t, m){ return t + m.valor; }, 0), nAberto = all.reduce(function(t, m){ return t + m.aberto; }, 0);
+      var vG = all.reduce(function(t, m){ return t + m.valorG; }, 0), nG = all.reduce(function(t, m){ return t + m.ganhos; }, 0);
+      var cards = [
+        ['', 'Fabricantes', String(data.fabricantes.length), 'no catálogo'],
+        ['', 'Modelos', String(all.length), st.fab ? modsDe(st.fab).length + ' de ' + st.fab : 'todos os fabricantes'],
+        ['com', 'Em uso', String(emUso), 'modelos com negócios'],
+        ['sem', 'Sem uso', String(all.length - emUso), 'nunca usados em negócio', all.length - emUso > 0],
+        ['', 'Em aberto', money(vAberto), nAberto + ' negócio(s) em andamento'],
+        ['', 'Fechados', money(vG), nG + ' negócio(s) ganhos']
+      ];
+      $('mqKpis').innerHTML = cards.map(function(c){
+        return '<div class="kpi-s'+(c[0] ? ' click' : '')+(c[0] && st.uso === c[0] ? ' on' : '')+(c[4] ? ' warn' : '')+'"'+(c[0] ? ' data-uso="'+c[0]+'" role="button" tabindex="0" title="Clique para filtrar"' : '')+'>' +
+          '<div class="l">'+c[1]+'</div><div class="v">'+c[2]+'</div><div class="d">'+esc(c[3])+'</div></div>';
+      }).join('');
+
+      // fabricantes
+      var maxNeg = 1; fabsOrd().forEach(function(f){ maxNeg = Math.max(maxNeg, (fabStats[f] || {}).negocios || 0); });
+      $('mqFabs').innerHTML = '<div class="mq-fabs-h">Fabricantes<span>'+data.fabricantes.length+'</span></div>' +
+        '<button type="button" class="mq-fab'+(!st.fab ? ' on' : '')+'" data-fab=""><span class="av all">∗</span><span class="t"><b>Todos</b><span class="sub">'+all.length+' modelo(s)</span></span></button>' +
+        fabsOrd().map(function(f){
+          var n = modsDe(f).length, fs = fabStats[f] || { negocios:0, valor:0 }, neg = Math.max(fs.negocios, (data.usosFab || {})[f] || 0);
+          return '<button type="button" class="mq-fab'+(st.fab === f ? ' on' : '')+'" data-fab="'+esc(f)+'">' +
+            '<span class="av" style="background:'+mqCor(f)+'">'+esc(mqIni(f))+'</span>' +
+            '<span class="t"><b>'+esc(f)+'</b><span class="sub">'+n+' modelo(s) · '+neg+' negócio(s)</span>' +
+              '<span class="mq-bar"><i style="width:'+Math.round(neg / maxNeg * 100)+'%;background:'+mqCor(f)+'"></i></span></span>' +
+            '<span class="ed" data-fed="'+esc(f)+'" title="Renomear ou excluir '+esc(f)+'">✎</span></button>';
+        }).join('');
+
+      // cabeçalho do painel direito
+      if (st.fab) {
+        var fs = fabStats[st.fab] || { negocios:0, valor:0 };
+        $('mqHead').innerHTML = '<span class="av lg" style="background:'+mqCor(st.fab)+'">'+esc(mqIni(st.fab))+'</span>' +
+          '<div class="mq-ttl"><b>'+esc(st.fab)+'</b><span class="sub">'+modsDe(st.fab).length+' modelo(s) · '+fs.negocios+' negócio(s) · '+money(fs.valor)+' em aberto</span></div>' +
+          '<button class="btn small" id="mqFabEd">✎ Editar fabricante</button><button class="btn small" id="mqAddHere">+ Modelo '+esc(st.fab)+'</button>';
+      } else {
+        $('mqHead').innerHTML = '<span class="av lg all">∗</span><div class="mq-ttl"><b>Todos os modelos</b><span class="sub">'+all.length+' modelo(s) de '+data.fabricantes.length+' fabricante(s)</span></div>';
+      }
+
+      // modelos
+      var list = all.filter(function(m){
+        if (st.fab && m.fabricante !== st.fab) return false;
+        if (st.uso === 'com' && !m.negocios) return false;
+        if (st.uso === 'sem' && m.negocios) return false;
+        return !q || (m.fabricante + ' ' + m.modelo).toLowerCase().indexOf(q) !== -1;
+      });
+      var k = st.sort.key;
+      list.sort(function(a, b){
+        var d = k === 'modelo' ? cmpTxt(a.modelo, b.modelo) : (a[k] - b[k]);
+        return (d * st.sort.dir) || cmpTxt(a.fabricante + ' ' + a.modelo, b.fabricante + ' ' + b.modelo);
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('.mq-t th[data-k]'), function(th){
+        var on = th.getAttribute('data-k') === k;
+        th.classList.toggle('asc', on && st.sort.dir === 1); th.classList.toggle('desc', on && st.sort.dir === -1);
+        th.querySelector('.arr').textContent = (on && st.sort.dir === -1) ? '▼' : '▲';
+      });
+      var maxM = 1; list.forEach(function(m){ maxM = Math.max(maxM, m.negocios); });
+      $('mqBody').innerHTML = list.length ? list.map(function(m){
+        var i = data.maquinas.indexOf(m), cor = mqCor(m.fabricante);
+        return '<tr data-i="'+i+'">' +
+          '<td><div class="mq-m"><span class="dot" style="background:'+cor+'"></span><div><b>'+esc(m.modelo)+'</b>'+(st.fab ? '' : '<div class="sub">'+esc(m.fabricante)+'</div>')+'</div></div></td>' +
+          '<td>'+(m.negocios ? '<div class="mq-use"><span class="mq-bar"><i style="width:'+Math.max(4, Math.round(m.negocios / maxM * 100))+'%;background:'+cor+'"></i></span><b>'+m.negocios+'</b></div>' : '<span class="tag-off">sem uso</span>')+'</td>' +
+          '<td class="num">'+(m.aberto || '<span class="sub">—</span>')+'</td>' +
+          '<td class="num">'+(m.valor ? '<b>'+money(m.valor)+'</b>' : '<span class="sub">—</span>')+'</td>' +
+          '<td class="num">'+(m.ganhos ? m.ganhos + '<div class="sub">'+money(m.valorG)+'</div>' : '<span class="sub">—</span>')+'</td>' +
+          '<td class="lv-act">'+(m.negocios ? '<a href="#" class="lv-l" data-act="neg" title="Abrir a lista de negócios deste modelo">ver negócios →</a>' : '')+'</td></tr>';
+      }).join('') : '<tr><td colspan="6"><div class="mq-empty"><div class="ic">🚜</div><b>'+(all.length ? 'Nenhum modelo com esses filtros' : 'Nenhuma máquina cadastrada')+'</b>' +
+          (st.fab && !modsDe(st.fab).length ? '<p>'+esc(st.fab)+' ainda não tem modelos.</p><button class="btn primary" data-act="novoAqui">+ Incluir modelo '+esc(st.fab)+'</button>' : '<p>Ajuste a busca ou clique em “Limpar”.</p>')+'</div></td></tr>';
+      $('mqCount').textContent = list.length + ' modelo(s)' + (list.length !== all.length ? ' de ' + all.length + ' · filtrado' : '');
+      $('mqClear').disabled = !q && !st.uso && !st.fab;
+      if ($('mqFabEd')) $('mqFabEd').addEventListener('click', function(){ formFab(st.fab); });
+      if ($('mqAddHere')) $('mqAddHere').addEventListener('click', function(){ formMaq(null); });
+    }
 
     function formMaq(m){
-      var isNew = !m, fabSel = isNew ? ((S.lv.maq && S.lv.maq.f.fab) || '') : m.fabricante;
+      var isNew = !m, fabSel = isNew ? st.fab : m.fabricante;
       openModal('<h2>'+(isNew ? 'Nova máquina' : 'Editar máquina')+'</h2><div id="mqMsg"></div><div class="form">' +
-        '<div><label for="mqFab">Fabricante *</label><select id="mqFab">'+options(fabs(), fabSel, 'Selecione')+'<option value="__novo">+ Novo fabricante…</option></select></div>' +
+        '<div><label for="mqFab">Fabricante *</label><select id="mqFab">'+options(fabsOrd(), fabSel, 'Selecione')+'<option value="__novo">+ Novo fabricante…</option></select></div>' +
         '<div id="mqNovoWrap" class="hidden"><label for="mqNovo">Nome do novo fabricante *</label><input id="mqNovo" placeholder="Ex.: LIUGONG"></div>' +
         '<div><label for="mqMod">Modelo *</label><input id="mqMod" placeholder="Ex.: EZ36" value="'+esc(isNew ? '' : m.modelo)+'"></div></div>' +
-        (!isNew && m.usos ? '<p class="hint" style="margin:12px 0 0">Usado em '+m.usos+' negócio(s): se alterar, eles também são atualizados. Por estar em uso, não pode ser excluído.</p>' : '') +
+        (!isNew && m.negocios ? '<p class="hint" style="margin:12px 0 0">Usado em '+m.negocios+' negócio(s): se alterar, eles também são atualizados. Por estar em uso, não pode ser excluído.</p>' : '') +
         '<div class="actions">' + (isNew ? '' : '<button class="btn" id="mqDel" style="margin-right:auto"'+(m.usos ? ' disabled title="Em uso: não pode excluir"' : '')+'>Excluir</button>') +
           '<button class="btn" id="mqCancel">Cancelar</button><button class="btn primary" id="mqSave">'+(isNew ? 'Incluir' : 'Salvar')+'</button></div>');
+      if (isNew && fabSel) $('mqMod').focus();
       $('mqFab').addEventListener('change', function(){ $('mqNovoWrap').classList.toggle('hidden', $('mqFab').value !== '__novo'); if ($('mqFab').value === '__novo') $('mqNovo').focus(); });
       $('mqCancel').addEventListener('click', closeModal);
       $('mqMod').addEventListener('keydown', function(ev){ if (ev.key === 'Enter') $('mqSave').click(); });
@@ -2017,70 +2171,65 @@ td.nw{white-space:nowrap}
       });
     }
 
-    function formFab(f){
-      var isNew = !f, livre = isNew || (!f.modelos && !f.negocios);
+    function formFab(nomeF){
+      var isNew = !nomeF, mods = isNew ? 0 : modsDe(nomeF).length, negs = isNew ? 0 : Math.max(((fabStats[nomeF] || {}).negocios || 0), (data.usosFab || {})[nomeF] || 0);
+      var livre = isNew || (!mods && !negs);
       openModal('<h2>'+(isNew ? 'Novo fabricante' : 'Editar fabricante')+'</h2><div id="fbMsg"></div><div class="form">' +
-        '<div class="full"><label for="fbNome">Nome do fabricante *</label><input id="fbNome" style="text-transform:uppercase" placeholder="Ex.: LIUGONG" value="'+esc(isNew ? '' : f.nome)+'"></div></div>' +
-        (isNew ? '' : '<p class="hint" style="margin:12px 0 0">'+f.modelos+' modelo(s) no catálogo · '+f.negocios+' negócio(s). '+(livre ? '' : 'Ao renomear, todos são atualizados. Por estar em uso, não pode ser excluído.')+'</p>') +
+        '<div class="full"><label for="fbNome">Nome do fabricante *</label><input id="fbNome" style="text-transform:uppercase" placeholder="Ex.: LIUGONG" value="'+esc(isNew ? '' : nomeF)+'"></div></div>' +
+        (isNew ? '' : '<p class="hint" style="margin:12px 0 0">'+mods+' modelo(s) no catálogo · '+negs+' negócio(s). '+(livre ? '' : 'Ao renomear, todos são atualizados. Por estar em uso, não pode ser excluído.')+'</p>') +
         '<div class="actions">' + (isNew ? '' : '<button class="btn" id="fbDel" style="margin-right:auto"'+(livre ? '' : ' disabled title="Tem modelos ou negócios: não pode excluir"')+'>Excluir</button>') +
           '<button class="btn" id="fbCancel">Cancelar</button><button class="btn primary" id="fbSave">'+(isNew ? 'Incluir' : 'Salvar')+'</button></div>');
       $('fbCancel').addEventListener('click', closeModal);
       $('fbNome').addEventListener('keydown', function(ev){ if (ev.key === 'Enter') $('fbSave').click(); });
       if (!isNew) $('fbDel').addEventListener('click', function(){
-        if (!window.confirm('Excluir o fabricante ' + f.nome + '?')) return;
-        run('api_deleteFabricante', S.token, { nome: f.nome }).then(function(){ closeModal(); toast('Fabricante excluído.'); return refresh(); })
+        if (!window.confirm('Excluir o fabricante ' + nomeF + '?')) return;
+        run('api_deleteFabricante', S.token, { nome: nomeF }).then(function(){ closeModal(); toast('Fabricante excluído.'); if (st.fab === nomeF) st.fab = ''; return refresh(); })
           .catch(function(e){ msg($('fbMsg'), e.message); });
       });
       $('fbSave').addEventListener('click', function(){
         var nome = $('fbNome').value.trim().toUpperCase();
         if (!nome) { msg($('fbMsg'), 'Informe o nome do fabricante.'); $('fbNome').focus(); return; }
-        if (!isNew && nome === f.nome) { closeModal(); return; }
-        if (!isNew && (f.negocios || f.modelos) && !window.confirm('Renomear ' + f.nome + ' para ' + nome + '?\n\nSerão atualizados também ' + f.modelos + ' modelo(s) do catálogo e ' + f.negocios + ' negócio(s).')) return;
+        if (!isNew && nome === nomeF) { closeModal(); return; }
+        if (!isNew && (negs || mods) && !window.confirm('Renomear ' + nomeF + ' para ' + nome + '?\n\nSerão atualizados também ' + mods + ' modelo(s) do catálogo e ' + negs + ' negócio(s).')) return;
         $('fbSave').disabled = true;
-        run('api_saveFabricante', S.token, isNew ? { nome: nome } : { antigo: f.nome, nome: nome }).then(function(){
+        run('api_saveFabricante', S.token, isNew ? { nome: nome } : { antigo: nomeF, nome: nome }).then(function(){
           closeModal(); toast(isNew ? 'Fabricante incluído.' : 'Fabricante renomeado.');
-          if (!isNew && S.lv.maq && S.lv.maq.f.fab === f.nome) S.lv.maq.f.fab = nome;
-          return refresh();
+          st.fab = nome; return refresh();
         }).catch(function(e){ msg($('fbMsg'), e.message); $('fbSave').disabled = false; });
       });
     }
 
-    if (aba === 'mod') lv = listView({
-      key: 'maq', title: 'Máquinas', before: seg, placeholder: 'Buscar modelo ou fabricante…',
-      help: 'Catálogo de fabricantes e modelos usado nos negócios. Clique na linha para editar ou excluir.',
-      filters: [
-        { id:'fab', all:'Todos os fabricantes', opts: fabs, test: function(m, v){ return m.fabricante === v; } },
-        { id:'uso', all:'Em uso ou não', opts: simNao('Usados em negócios', 'Não usados'), test: function(m, v){ return v === 'com' ? m.usos > 0 : !m.usos; } }
-      ],
-      text: function(m){ return m.fabricante + ' ' + m.modelo; },
-      cols: [
-        { k:'fabricante', label:'Fabricante', html: function(m){ return esc(m.fabricante); } },
-        { k:'modelo', label:'Modelo', html: function(m){ return '<b>'+esc(m.modelo)+'</b>'; } },
-        { k:'usos', label:'Usado em', desc: true, html: function(m){ return m.usos ? m.usos + ' negócio(s)' : '<span class="sub">não usado</span>'; } }
-      ],
-      sort: { key:'fabricante', dir:1 },
-      newLabel: '+ Nova máquina', onNew: function(){ formMaq(null); }, onRow: formMaq,
-      count: function(l){ return l.length + ' modelo(s)'; }, empty: 'Nenhuma máquina com esses filtros.', none: 'Nenhuma máquina cadastrada.'
+    $('mqQ').addEventListener('input', function(){ st.q = $('mqQ').value; draw(); });
+    $('mqUso').addEventListener('change', function(){ st.uso = $('mqUso').value; $('mqUso').classList.toggle('on', !!st.uso); draw(); });
+    $('mqUso').classList.toggle('on', !!st.uso);
+    $('mqClear').addEventListener('click', function(){ st.q = ''; st.uso = ''; st.fab = ''; $('mqQ').value = ''; $('mqUso').value = ''; $('mqUso').classList.remove('on'); draw(); });
+    $('mqNovo').addEventListener('click', function(){ formMaq(null); });
+    $('mqNovoFab').addEventListener('click', function(){ formFab(null); });
+    $('mqKpis').addEventListener('click', function(ev){ var b = ev.target.closest('[data-uso]'); if (!b) return; var u = b.getAttribute('data-uso'); st.uso = st.uso === u ? '' : u; $('mqUso').value = st.uso; $('mqUso').classList.toggle('on', !!st.uso); draw(); });
+    $('mqFabs').addEventListener('click', function(ev){
+      var ed = ev.target.closest('[data-fed]'); if (ed) { ev.stopPropagation(); formFab(ed.getAttribute('data-fed')); return; }
+      var b = ev.target.closest('[data-fab]'); if (!b) return;
+      st.fab = b.getAttribute('data-fab'); draw();
+      var tw = document.querySelector('.mq-main .table-wrap'); if (tw) tw.scrollTop = 0;
     });
-    else lv = listView({
-      key: 'fab', title: 'Máquinas', before: seg, placeholder: 'Buscar fabricante…',
-      help: 'Fabricantes do catálogo. Clique na linha para renomear ou excluir; “ver modelos” abre a lista de modelos já filtrada.',
-      filters: [
-        { id:'mod', all:'Com ou sem modelos', opts: simNao('Com modelos', 'Sem modelos'), test: function(f, v){ return v === 'com' ? f.modelos > 0 : !f.modelos; } },
-        { id:'neg', all:'Com ou sem negócios', opts: simNao('Com negócios', 'Sem negócios'), test: function(f, v){ return v === 'com' ? f.negocios > 0 : !f.negocios; } }
-      ],
-      text: function(f){ return f.nome; },
-      cols: [
-        { k:'nome', label:'Fabricante', html: function(f){ return '<b>'+esc(f.nome)+'</b>'; } },
-        { k:'modelos', label:'Modelos', desc: true, html: function(f){ return f.modelos + ' modelo(s)' + (f.modelos ? ' <a href="#" class="lv-l" data-act="ver">ver modelos</a>' : ''); } },
-        { k:'negocios', label:'Negócios', desc: true, html: function(f){ return f.negocios ? f.negocios + ' negócio(s)' : '<span class="sub">nenhum</span>'; } }
-      ],
-      sort: { key:'nome', dir:1 },
-      newLabel: '+ Novo fabricante', onNew: function(){ formFab(null); }, onRow: formFab,
-      onAct: function(a, f){ if (a !== 'ver') return; S.lv.maq = S.lv.maq || { q:'', f:{}, sort:{ key:'fabricante', dir:1 } }; S.lv.maq.q = ''; S.lv.maq.f = { fab: f.nome }; S.mqAba = 'mod'; renderMaquinas(); },
-      count: function(l){ return l.length + ' fabricante(s)'; }, empty: 'Nenhum fabricante com esses filtros.', none: 'Nenhum fabricante cadastrado.'
+    document.querySelector('.mq-t thead').addEventListener('click', function(ev){
+      var th = ev.target.closest('th[data-k]'); if (!th) return;
+      var k = th.getAttribute('data-k');
+      st.sort = (st.sort.key === k) ? { key:k, dir: -st.sort.dir } : { key:k, dir: k === 'modelo' ? 1 : -1 };
+      draw();
     });
-    $('mqSeg').addEventListener('click', function(ev){ var b = ev.target.closest('[data-seg]'); if (!b || b.getAttribute('data-seg') === aba) return; S.mqAba = b.getAttribute('data-seg'); renderMaquinas(); });
+    $('mqBody').addEventListener('click', function(ev){
+      var a = ev.target.closest('[data-act]');
+      if (a && a.getAttribute('data-act') === 'novoAqui') { formMaq(null); return; }
+      var tr = ev.target.closest('tr[data-i]'); if (!tr) return;
+      var m = data.maquinas[Number(tr.getAttribute('data-i'))]; if (!m) return;
+      if (a && a.getAttribute('data-act') === 'neg') {
+        ev.preventDefault();
+        S.filtros = { q: m.modelo, vendedor:'', fabricante: m.fabricante, sits: S.listas.situacoes.slice() }; S.kpi = '';
+        go('negocios'); return;
+      }
+      formMaq(m);
+    });
     fitMain();
     load();
   }
