@@ -173,6 +173,8 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .fb-i .fb-n b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fb-i .fb-n .sub{font-size:12px}
 .fb-i input{flex:1;min-width:0;height:34px;border:1px solid var(--brand-2);border-radius:8px;padding:0 8px;text-transform:uppercase}
+.fb-i input.vd-in{text-transform:none}
+.fb-i a.btn{text-decoration:none}
 .sit-block{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 10px}
 .sit-block .sb-l{font-size:12px;color:var(--muted);font-weight:600;margin-right:2px}
 .sb-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:12.5px;cursor:pointer;color:var(--muted);user-select:none;white-space:nowrap}
@@ -451,7 +453,7 @@ td.nw{white-space:nowrap}
         conts.push({ ID: 'C' + (++c), NegocioID: n.ID, DataHora: iso(dc).slice(0,16), Meio: pick(meios), Resumo: pick(frases), ProximoPasso: rnd() < 0.5 ? pick(['Nova visita para apresentar proposta','Ligar para confirmar','Levar máquina para demonstração']) : '', DataRetorno: rnd() < 0.55 ? (function(){ var r = new Date(); r.setDate(r.getDate() + Math.floor(rnd() * 20) - 8); return iso(r).slice(0,10); })() : '', RegistradoPor: n.Vendedor }); }
     }
     var mods = []; Object.keys(fab).forEach(function(k){ fab[k].forEach(function(m){ mods.push({ modelo:m, fabricante:k }); }); });
-    DEMO_DB = { negs: negs, conts: conts, listas: { vendedores: vend, fabricantes: Object.keys(fab), modelos: mods, situacoes: sits, meios: meios.concat(['Outro']), tipos: ['Venda','Locação'] },
+    DEMO_DB = { negs: negs, conts: conts, listas: { vendedores: vend, foneVend: vend.reduce(function(o, v, i){ if (i % 2 === 0) o[v] = '(51) 9' + (8100 + i * 111) + '-' + (4300 + i * 77); return o; }, {}), fabricantes: Object.keys(fab), modelos: mods, situacoes: sits, meios: meios.concat(['Outro']), tipos: ['Venda','Locação'] },
       user: { email:'demo@exemplo.com', nome:'Demonstração', perfil:'Admin', vendedor:'' } };
     return DEMO_DB;
   }
@@ -490,6 +492,15 @@ td.nw{white-space:nowrap}
         if (db.listas.modelos.some(function(m){ return m.fabricante === d.nome; })) throw new Error(d.nome + ' tem modelos no catálogo. Exclua ou mude os modelos antes.');
         if (db.negs.some(function(n){ return n.Fabricante === d.nome; })) throw new Error(d.nome + ' está em negócios e não pode ser excluído.');
         L.splice(L.indexOf(d.nome), 1); return true; },
+      api_listVendedores: function(){ var L = db.listas;
+        return L.vendedores.map(function(v){ return { nome: v, telefone: L.foneVend[v] || '', negocios: db.negs.filter(function(n){ return n.Vendedor === v; }).length, usuarios: v === 'Ana' || v === 'Bruno' ? 1 : 0 }; }); },
+      api_saveVendedor: function(t, d){ var L = db.listas, nome = String(d.nome).trim();
+        if (L.vendedores.some(function(v){ return v.toUpperCase() === nome.toUpperCase() && v !== d.antigo; })) throw new Error('O vendedor ' + nome + ' já existe.');
+        if (!d.antigo) L.vendedores.push(nome); else { L.vendedores[L.vendedores.indexOf(d.antigo)] = nome; delete L.foneVend[d.antigo]; db.negs.forEach(function(n){ if (n.Vendedor === d.antigo) n.Vendedor = nome; }); }
+        if (d.telefone) L.foneVend[nome] = d.telefone; else delete L.foneVend[nome]; return true; },
+      api_deleteVendedor: function(t, d){ var L = db.listas;
+        if (db.negs.some(function(n){ return n.Vendedor === d.nome; })) throw new Error(d.nome + ' tem negócios. Passe os negócios para outro vendedor antes.');
+        L.vendedores.splice(L.vendedores.indexOf(d.nome), 1); delete L.foneVend[d.nome]; return true; },
       api_listAcessos: function(t, dias){
         var pessoas = [['ana@exemplo.com','Ana','Vendedor'],['bruno@exemplo.com','Bruno','Vendedor'],['carla@exemplo.com','Carla','Gerente'],['diretor@exemplo.com','Diretor Demo','Diretor'],['demo@exemplo.com','Demonstração','Admin']];
         var telas = ['Negócios','Negócio (janela)','Painel','Máquinas'], out = [], seed = 5, now = new Date();
@@ -741,6 +752,30 @@ td.nw{white-space:nowrap}
   function foneLinks(v){
     var d = foneDig(v); if (d.length < 10) return '';
     return '<span class="fone-a"><a href="tel:+55'+d+'">📞 Ligar</a><a href="https://wa.me/55'+d+'" target="_blank" rel="noopener">WhatsApp</a></span>';
+  }
+  function horarioCutucar(){ var h = new Date().getHours(); return h >= 8 && h < 18; }
+  function foneVend(v){ return ((S.listas && S.listas.foneVend) || {})[v] || ''; }
+  function cutucarHtml(n){
+    if (!seesAll() || !n || !n.ID || !n.Vendedor) return '';
+    var d = foneDig(foneVend(n.Vendedor));
+    if (d.length < 10) return '<span class="fone-a"><span class="hint">Vendedor sem WhatsApp cadastrado'+(isAdmin() ? ' (aba Usuários)' : '')+'</span></span>';
+    if (!horarioCutucar()) return '<span class="fone-a"><span class="hint" title="Para não incomodar fora do expediente">📲 Cutucar: liberado das 8h às 18h</span></span>';
+    return '<span class="fone-a"><a href="#" id="pfCutucar" title="Abre o WhatsApp com a mensagem pronta para '+esc(n.Vendedor)+'">📲 Cutucar vendedor</a></span>';
+  }
+  function cutucarTexto(n){
+    var cs = (S.panelData && S.panelData.contatos) || [], u = cs[0];
+    var eq = [n.Fabricante, n.Modelo].filter(Boolean).join(' ');
+    return 'Olá, ' + n.Vendedor + '! Tudo bem?\n\nPreciso de uma atualização deste negócio:\n' +
+      '*' + n.ID + ' – ' + n.Cliente + '*' + (n.Cidade ? ' (' + n.Cidade + ')' : '') + '\n' +
+      (eq ? 'Equipamento: ' + eq + '\n' : '') +
+      'Situação: ' + (n.Situacao || '—') + '\n' +
+      'Último contato registrado: ' + (u ? dateBR(u.DataHora) + ' – ' + u.Resumo : 'nenhum') + '\n\n' +
+      'Me responde com a novidade, por favor. Obrigado!';
+  }
+  function cutucar(n){
+    if (!horarioCutucar()) { toast('Cutucar só das 8h às 18h.', true); return; }
+    var d = foneDig(foneVend(n.Vendedor)); if (d.length < 10) return;
+    window.open('https://wa.me/55' + d + '?text=' + encodeURIComponent(cutucarTexto(n)), '_blank', 'noopener');
   }
   function nq(q){ return q + (q === 1 ? ' negócio' : ' negócios'); }
   function sumV(a){ return a.reduce(function(t,n){ return t + (Number(n.Valor)||0); }, 0); }
@@ -1536,7 +1571,7 @@ td.nw{white-space:nowrap}
         fld('Cliente', 'Cliente *', inp('Cliente'), true) +
         fld('Telefone', 'Telefone', inp('Telefone', 'tel', ' placeholder="(51) 99999-8888" inputmode="tel" autocomplete="off"') + '<div id="pfFoneA">'+foneLinks(n.Telefone)+'</div>') +
         fld('Cidade', 'Cidade', inp('Cidade')) +
-        fld('Vendedor', 'Vendedor *', sel('Vendedor', L.vendedores, 'Selecione', !seesAll())) +
+        fld('Vendedor', 'Vendedor *', sel('Vendedor', L.vendedores, 'Selecione', !seesAll()) + '<div id="pfCut">'+cutucarHtml(o.ID ? Object.assign({}, n, { ID: o.ID }) : null)+'</div>') +
         fld('Fabricante', 'Fabricante', sel('Fabricante', L.fabricantes, 'Selecione')) +
         fld('Modelo', 'Modelo', '<select id="pf_Modelo" data-f="Modelo"></select>') +
         fld('Tipo', 'Tipo', sel('Tipo', L.tipos, 'Selecione')) +
@@ -1594,6 +1629,10 @@ td.nw{white-space:nowrap}
     fillModelos();
     markChanges();
     if ($('pf_Telefone')) $('pf_Telefone').addEventListener('input', function(){ $('pfFoneA').innerHTML = foneLinks(this.value); });
+    if ($('pfCut')) {
+      $('pfCut').addEventListener('click', function(ev){ if (ev.target.id === 'pfCutucar') { ev.preventDefault(); cutucar(Object.assign({}, S.draft, { ID: S.orig.ID })); } });
+      if ($('pf_Vendedor')) $('pf_Vendedor').addEventListener('change', function(){ $('pfCut').innerHTML = cutucarHtml(Object.assign({}, S.draft, { ID: S.orig.ID, Vendedor: this.value })); });
+    }
     $('pClose').addEventListener('click', closePanel);
     if ($('pPrev')) $('pPrev').addEventListener('click', function(){ if (pos > 0) selectRow(ids[pos-1]); });
     if ($('pNext')) $('pNext').addEventListener('click', function(){ if (pos < ids.length-1) selectRow(ids[pos+1]); });
@@ -1956,7 +1995,14 @@ td.nw{white-space:nowrap}
   // ------------------------------------------------------------ usuários
   function renderUsuarios(){
     if (!isAdmin()) { go('negocios'); return; }
-    $('main').innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><h1 style="margin:0">Usuários</h1><button class="btn" id="btnSenhaU" style="margin-left:auto">🔑 Trocar senha de usuário</button><button class="btn primary" id="btnNovoU">+ Novo usuário</button></div><div class="card" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Vendedor</th><th>Situação</th><th style="width:1%"></th></tr></thead><tbody id="ubody"><tr><td colspan="6" class="empty">Carregando…</td></tr></tbody></table></div></div>';
+    $('main').innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><h1 style="margin:0">Usuários</h1><button class="btn" id="btnSenhaU" style="margin-left:auto">🔑 Trocar senha de usuário</button><button class="btn primary" id="btnNovoU">+ Novo usuário</button></div><div class="card" style="padding:0"><div class="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Vendedor</th><th>Situação</th><th style="width:1%"></th></tr></thead><tbody id="ubody"><tr><td colspan="6" class="empty">Carregando…</td></tr></tbody></table></div></div>' +
+      '<div class="card" style="margin-top:16px"><div class="fb-head"><h2>Vendedores</h2>' +
+        '<input id="vdNome" placeholder="Nome do vendedor" aria-label="Nome do novo vendedor">' +
+        '<input id="vdFone" type="tel" inputmode="tel" placeholder="WhatsApp (51) 99999-8888" aria-label="WhatsApp do novo vendedor">' +
+        '<button class="btn primary" id="vdAdd">+ Incluir vendedor</button>' +
+        '<span class="hint">aparecem no campo Vendedor dos negócios; o WhatsApp é usado no botão “Cutucar vendedor”</span></div>' +
+        '<div id="vdMsg"></div><div class="fb-list" id="vdList"><div class="empty">Carregando…</div></div></div>';
+    renderVendedores();
     $('btnNovoU').addEventListener('click', function(){ openUsuarioForm(null); });
     $('btnSenhaU').addEventListener('click', function(){ openTrocaSenha(); });
     run('api_listUsuarios', S.token).then(function(us){
@@ -1967,6 +2013,64 @@ td.nw{white-space:nowrap}
         var k = ev.target.closest('[data-key]'); if (k) { openTrocaSenha(us, k.getAttribute('data-key')); return; }
         var tr = ev.target.closest('tr[data-i]'); if (tr) openUsuarioForm(us[Number(tr.getAttribute('data-i'))]); });
     }).catch(function(e){ $('ubody').innerHTML = '<tr><td colspan="6"><div class="msg err">'+esc(e.message)+'</div></td></tr>'; });
+  }
+
+  function renderVendedores(){
+    var vs = [], edit = null;
+    function load(){ return run('api_listVendedores', S.token).then(function(r){ vs = r; fill(); })
+      .catch(function(e){ $('vdList').innerHTML = '<div class="msg err">'+esc(e.message)+'</div>'; }); }
+    function sync(){ return reload(); }
+    function fill(){
+      if (!$('vdList')) return;
+      var lista = vs.slice().sort(function(a, b){ return a.nome.localeCompare(b.nome, 'pt-BR'); });
+      $('vdList').innerHTML = lista.length ? lista.map(function(v){
+        var livre = !v.negocios && !v.usuarios, d = foneDig(v.telefone);
+        if (edit === v.nome) return '<div class="fb-i on" data-vd="'+esc(v.nome)+'"><input id="vdRenNome" class="vd-in" value="'+esc(v.nome)+'" aria-label="Nome do vendedor">' +
+          '<input id="vdRenFone" class="vd-in" type="tel" inputmode="tel" value="'+esc(v.telefone)+'" placeholder="WhatsApp" aria-label="WhatsApp do vendedor">' +
+          '<button class="btn small primary" data-vd-act="ok">Salvar</button><button class="btn small" data-vd-act="cancel">Cancelar</button></div>';
+        return '<div class="fb-i" data-vd="'+esc(v.nome)+'"><div class="fb-n"><b>'+esc(v.nome)+'</b>' +
+          '<span class="sub">'+(v.telefone ? esc(v.telefone) : '<span style="color:#b54708">sem WhatsApp</span>')+' · '+v.negocios+' negócio(s)</span></div>' +
+          (d.length >= 10 ? '<a class="btn small" href="https://wa.me/55'+d+'" target="_blank" rel="noopener" title="Abrir conversa no WhatsApp">WhatsApp</a>' : '') +
+          '<button class="btn small" data-vd-act="ed">Editar</button>' +
+          '<button class="btn small" data-vd-act="del"'+(livre ? '' : ' disabled title="Tem negócios ou usuário vinculado: não pode excluir"')+'>Excluir</button></div>';
+      }).join('') : '<div class="empty">Nenhum vendedor cadastrado.</div>';
+      if (edit && $('vdRenNome')) $('vdRenNome').focus();
+    }
+    function add(){
+      var nome = $('vdNome').value.trim(), tel = $('vdFone').value.trim();
+      if (!nome) { msg($('vdMsg'), 'Informe o nome do vendedor.'); $('vdNome').focus(); return; }
+      if (tel && foneDig(tel).length < 10) { msg($('vdMsg'), 'Informe o WhatsApp com DDD, ex.: (51) 99999-8888.'); $('vdFone').focus(); return; }
+      $('vdAdd').disabled = true;
+      run('api_saveVendedor', S.token, { nome: nome, telefone: tel }).then(function(){
+        toast('Vendedor incluído.'); $('vdNome').value = ''; $('vdFone').value = ''; msg($('vdMsg'), ''); return Promise.all([load(), sync()]);
+      }).catch(function(e){ msg($('vdMsg'), e.message); }).then(function(){ $('vdAdd').disabled = false; });
+    }
+    function save(){
+      var antigo = edit, v = vs.filter(function(x){ return x.nome === antigo; })[0];
+      var nome = $('vdRenNome').value.trim(), tel = $('vdRenFone').value.trim();
+      if (!nome) { msg($('vdMsg'), 'Informe o nome.'); return; }
+      if (tel && foneDig(tel).length < 10) { msg($('vdMsg'), 'Informe o WhatsApp com DDD, ex.: (51) 99999-8888.'); return; }
+      if (nome !== antigo && (v.negocios || v.usuarios) && !window.confirm('Renomear ' + antigo + ' para ' + nome + '?\n\nSerão atualizados também ' + v.negocios + ' negócio(s) e ' + v.usuarios + ' usuário(s).')) return;
+      run('api_saveVendedor', S.token, { antigo: antigo, nome: nome, telefone: tel }).then(function(){
+        toast('Vendedor salvo.'); edit = null; msg($('vdMsg'), ''); return Promise.all([load(), sync()]);
+      }).catch(function(e){ msg($('vdMsg'), e.message); });
+    }
+    $('vdAdd').addEventListener('click', add);
+    [$('vdNome'), $('vdFone')].forEach(function(el){ el.addEventListener('keydown', function(ev){ if (ev.key === 'Enter') add(); }); });
+    $('vdList').addEventListener('keydown', function(ev){ if (ev.target.classList.contains('vd-in')) { if (ev.key === 'Enter') save(); if (ev.key === 'Escape') { edit = null; fill(); } } });
+    $('vdList').addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-vd-act]'); if (!b) return;
+      var nome = b.closest('[data-vd]').getAttribute('data-vd'), act = b.getAttribute('data-vd-act');
+      if (act === 'ed') { edit = nome; fill(); }
+      else if (act === 'cancel') { edit = null; fill(); }
+      else if (act === 'ok') save();
+      else if (act === 'del') {
+        if (!window.confirm('Excluir o vendedor ' + nome + '?')) return;
+        run('api_deleteVendedor', S.token, { nome: nome }).then(function(){ toast('Vendedor excluído.'); return Promise.all([load(), sync()]); })
+          .catch(function(e){ msg($('vdMsg'), e.message); });
+      }
+    });
+    load();
   }
 
   function openUsuarioForm(u){
