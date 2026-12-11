@@ -235,7 +235,7 @@ tbody tr.sel{background:#e8f1fb}tbody tr.sel td:first-child{box-shadow:inset 3px
 .q-t{font-size:13px;font-weight:600;margin-bottom:8px}
 .nm-cont #qResumo{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px;min-height:100px;background:#fff}
 .nm-cont #qResumo:focus{outline:none;border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(43,108,176,.18)}
-.nm-dados{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff}
+.nm-dados{border:2px solid var(--brand-2);border-radius:12px;padding:14px 16px;background:#fff}
 .eg .need{border-color:#f79009!important;background:#fff8ed}
 .eg label .falta{color:#b54708;font-weight:700;margin-left:4px}
 .neg-modal .dirtybar{flex:none;position:static;padding:10px 20px}
@@ -324,6 +324,38 @@ main.wide .mq-main .table-wrap{flex:1 1 auto;min-height:0;overflow:auto}
 table.lv tbody tr[data-i]:hover .dm-txt{-webkit-line-clamp:6}
 .modal.dm-modal{max-width:680px}
 .dm-impl textarea{background:#f6fbf7}
+/* ---- v29: Painel — fabricantes e modelos × previsão ---- */
+.pf-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.pf-h h2{margin:0}
+.pf-acts{margin-left:auto;font-size:12.5px}
+.pf-chart{display:flex;align-items:flex-end;gap:8px;height:190px;padding:4px 2px 0;border-bottom:1px solid var(--line)}
+.pf-col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100%;min-width:0}
+.pf-bar{display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden;min-height:0;background:var(--gray-bg)}
+.pf-bar i{display:block;width:100%}
+.pf-col.passado .pf-bar{opacity:.55}
+.pf-val{font-size:11px;color:var(--muted);text-align:center;white-space:nowrap;margin-bottom:3px;min-height:14px}
+.pf-lab{font-size:11.5px;color:var(--muted);text-align:center;padding:5px 0 2px;white-space:nowrap;position:absolute;transform:translateY(100%)}
+.pf-col{position:relative}
+.pf-col .pf-lab{position:static;transform:none;margin-bottom:-24px}
+.pf-col.atual .pf-lab{color:var(--brand);font-weight:700}
+.pf-chart{margin-bottom:26px}
+.pf-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:0 0 12px}.pf-leg b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.pf-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table.pf-t{font-size:12.5px;border-collapse:collapse;width:100%}
+table.pf-t th{position:static;background:#fafbfc;font-size:11px;padding:7px 6px;white-space:nowrap}
+table.pf-t td{padding:6px;border-top:1px solid #eef1f5}
+table.pf-t .pf-n{text-align:left;white-space:nowrap;position:sticky;left:0;background:#fff;z-index:1;min-width:210px;border-right:1px solid var(--line)}
+table.pf-t th.pf-n{background:#fafbfc}
+table.pf-t .pf-c{text-align:right;white-space:nowrap;min-width:64px}
+table.pf-t .pf-0{color:#d0d5dd;text-align:center}
+table.pf-t th.atual{color:var(--brand);box-shadow:inset 0 -2px 0 var(--brand-2)}
+table.pf-t th.extra,table.pf-t td.extra{color:var(--muted)}
+table.pf-t .pf-t{background:#f6f9fc;min-width:110px;border-left:1px solid var(--line)}
+tr.pf-f{cursor:pointer}tr.pf-f:hover td.pf-n{background:#f3f8fd}
+tr.pf-f .pf-tog{display:inline-block;width:14px;color:var(--muted)}
+tr.pf-f .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
+tr.pf-m td{font-size:12px;background-clip:padding-box}tr.pf-m td.pf-n{padding-left:38px;color:#344054}
+tr.pf-tot td{font-weight:700;border-top:2px solid var(--line);background:#fafbfc}tr.pf-tot td.pf-n{background:#fafbfc}
+@media (max-width:700px){.pf-chart{gap:3px;height:150px}.pf-val{display:none}}
 /* ---- v19 (POC): Dados do negócio com rótulo ao lado do valor ---- */
 .nm-dados .eg{gap:8px 14px}
 .nm-dados .eg>div{display:grid;grid-template-columns:84px minmax(0,1fr);column-gap:8px;align-items:start}
@@ -821,8 +853,80 @@ main.wide{padding-top:8px}
       '<div class="grid two" style="margin-top:16px">' +
         '<div class="card"><h2>Funil por situação</h2>' + bars('Situacao', S.listas.situacoes) + '</div>' +
         (seesAll() ? '<div class="card"><h2>Por vendedor</h2>' + bars('Vendedor') + '</div>' : '<div class="card"><h2>Por fabricante</h2>' + bars('Fabricante') + '</div>') +
-      '</div>';
+      '</div>' + pfHtml();
+    pfDraw();
     function kpi(l, v, s){ return '<div class="card kpi"><div class="label">'+esc(l)+'</div><div class="value">'+v+'</div><div class="sub">'+esc(s)+'</div></div>'; }
+  }
+
+  // ---- v29: Painel — fabricantes e modelos × valores por mês de previsão de fechamento
+  var PF_MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  function pfHtml(){
+    return '<div class="card pf" id="pf" style="margin-top:16px"></div>';
+  }
+  function pfDraw(){
+    var box = $('pf'); if (!box) return;
+    var st = S.pf = S.pf || { modo:'aberto', open:{} };
+    var base = S.negocios.filter(function(n){ return st.modo === 'aberto' ? isOpen(n) : st.modo === 'fechado' ? isGanha(n) : true; });
+    // colunas: 5 meses para trás, o atual e 6 para frente; antes / depois / sem data
+    var hoje = new Date(), cols = [];
+    for (var i = -5; i <= 6; i++) { var d = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1); cols.push({ k: d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2), l: PF_MESES[d.getMonth()] + (d.getMonth() === 0 || i === -5 ? '/' + String(d.getFullYear()).slice(2) : ''), atual: i === 0, passado: i < 0 }); }
+    var k0 = cols[0].k, kN = cols[cols.length - 1].k;
+    function colDe(n){ var p = String(n.PrevisaoFechamento || '').slice(0, 7); if (!/^\d{4}-\d{2}$/.test(p)) return 'sem'; if (p < k0) return 'antes'; if (p > kN) return 'depois'; return p; }
+    var allCols = [{ k:'antes', l:'Antes', extra:true }].concat(cols).concat([{ k:'depois', l:'Depois', extra:true }, { k:'sem', l:'Sem data', extra:true }]);
+    // agrega fabricante → modelo → coluna
+    var fabs = {}, totCol = {}, tot = { v:0, q:0 };
+    base.forEach(function(n){
+      var f = n.Fabricante || '(sem fabricante)', m = n.Modelo || '(sem modelo)', c = colDe(n), v = Number(n.Valor) || 0;
+      var F = fabs[f] = fabs[f] || { v:0, q:0, c:{}, mods:{} }, M = F.mods[m] = F.mods[m] || { v:0, q:0, c:{} };
+      [F, M].forEach(function(o){ o.v += v; o.q++; o.c[c] = o.c[c] || { v:0, q:0 }; o.c[c].v += v; o.c[c].q++; });
+      totCol[c] = totCol[c] || { v:0, q:0 }; totCol[c].v += v; totCol[c].q++; tot.v += v; tot.q++;
+    });
+    var fk = Object.keys(fabs).sort(function(a, b){ return fabs[b].v - fabs[a].v; });
+    var maxCell = 1; fk.forEach(function(f){ Object.keys(fabs[f].c).forEach(function(c){ maxCell = Math.max(maxCell, fabs[f].c[c].v); }); });
+    function cor(f){ return f.charAt(0) === '(' ? '#98a2b3' : mqCor(f); }
+    function cell(o, f, forte){
+      if (!o || !o.q) return '<td class="pf-c pf-0">·</td>';
+      var a = Math.min(1, o.v / maxCell), bg = o.v ? 'rgba(43,108,176,' + (0.08 + a * 0.42).toFixed(2) + ')' : 'transparent';
+      return '<td class="pf-c" style="background:'+bg+'" title="'+o.q+' negócio(s) · '+esc(money(o.v))+'">'+(o.v ? (forte ? '<b>'+valorCurto(o.v)+'</b>' : valorCurto(o.v)) : '<span class="sub">'+o.q+'×</span>')+'</td>';
+    }
+
+    // gráfico de barras empilhadas por mês (só os 12 meses)
+    var maxMes = 1; cols.forEach(function(c){ maxMes = Math.max(maxMes, (totCol[c.k] || {}).v || 0); });
+    var chart = '<div class="pf-chart">' + cols.map(function(c){
+      var t = totCol[c.k] || { v:0, q:0 }, h = Math.round(t.v / maxMes * 100);
+      var segs = fk.map(function(f){ var o = fabs[f].c[c.k]; if (!o || !o.v) return ''; return '<i style="height:'+(o.v / (t.v || 1) * 100).toFixed(2)+'%;background:'+cor(f)+'" title="'+esc(f)+': '+esc(money(o.v))+' ('+o.q+')"></i>'; }).join('');
+      return '<div class="pf-col'+(c.atual ? ' atual' : '')+(c.passado ? ' passado' : '')+'"><div class="pf-val">'+(t.v ? valorCurto(t.v) : '')+'</div><div class="pf-bar" style="height:'+h+'%">'+segs+'</div><div class="pf-lab">'+c.l+'</div></div>';
+    }).join('') + '</div>' +
+    '<div class="pf-leg">' + fk.map(function(f){ return '<span><b style="background:'+cor(f)+'"></b>'+esc(f)+'</span>'; }).join('') + '</div>';
+
+    var extra = ['antes','depois','sem'].map(function(k){ var t = totCol[k]; return t ? (k === 'antes' ? 'antes de '+cols[0].l : k === 'depois' ? 'depois de '+cols[cols.length-1].l : 'sem data de previsão') + ': ' + money(t.v) + ' (' + t.q + ')' : ''; }).filter(Boolean);
+
+    var head = '<tr><th class="pf-n">Fabricante / modelo</th>' + allCols.map(function(c){ return '<th class="pf-c'+(c.atual ? ' atual' : '')+(c.extra ? ' extra' : '')+'">'+c.l+'</th>'; }).join('') + '<th class="pf-c pf-t">Total</th></tr>';
+    var body = fk.map(function(f){
+      var F = fabs[f], aberto = !!st.open[f], mk = Object.keys(F.mods).sort(function(a, b){ return F.mods[b].v - F.mods[a].v; });
+      return '<tr class="pf-f" data-pf="'+esc(f)+'"><td class="pf-n"><span class="pf-tog">'+(aberto ? '▾' : '▸')+'</span><span class="dot" style="background:'+cor(f)+'"></span><b>'+esc(f)+'</b> <span class="sub">'+F.q+' · '+mk.length+' mod.</span></td>' +
+        allCols.map(function(c){ return cell(F.c[c.k], f, true); }).join('') + '<td class="pf-c pf-t"><b>'+money(F.v)+'</b></td></tr>' +
+        (aberto ? mk.map(function(m){ var M = F.mods[m];
+          return '<tr class="pf-m"><td class="pf-n">'+esc(m)+' <span class="sub">'+M.q+'</span></td>' + allCols.map(function(c){ return cell(M.c[c.k], f, false); }).join('') + '<td class="pf-c pf-t">'+money(M.v)+'</td></tr>';
+        }).join('') : '');
+    }).join('');
+    var foot = '<tr class="pf-tot"><td class="pf-n">Total</td>' + allCols.map(function(c){ var t = totCol[c.k]; return '<td class="pf-c">'+(t && t.v ? valorCurto(t.v) : t ? t.q + '×' : '·')+'</td>'; }).join('') + '<td class="pf-c pf-t">'+money(tot.v)+'</td></tr>';
+
+    box.innerHTML =
+      '<div class="pf-h"><h2>Fabricantes e modelos × previsão de fechamento</h2>' +
+        '<div class="seg" id="pfModo">' + [['aberto','Em aberto'],['fechado','Fechados'],['todos','Todos']].map(function(o){ return '<button type="button" data-m="'+o[0]+'"'+(st.modo === o[0] ? ' class="on"' : '')+'>'+o[1]+'</button>'; }).join('') + '</div>' +
+        '<span class="hint">'+tot.q+' negócio(s) · '+money(tot.v)+' · mês da previsão de fechamento</span>' +
+        '<span class="pf-acts"><a href="#" data-pfall="1">abrir todos</a> · <a href="#" data-pfall="0">fechar todos</a></span></div>' +
+      (tot.q ? chart +
+        '<div class="pf-wrap"><table class="pf-t"><thead>'+head+'</thead><tbody>'+body+'</tbody><tfoot>'+foot+'</tfoot></table></div>' +
+        (extra.length ? '<div class="hint" style="margin-top:6px">Fora do gráfico: '+esc(extra.join(' · '))+'.</div>' : '') +
+        '<div class="hint" style="margin-top:4px">Clique num fabricante para ver os modelos. Passe o mouse numa célula para ver a quantidade e o valor exato.</div>'
+      : '<div class="empty">Nenhum negócio nesse recorte.</div>');
+
+    $('pfModo').addEventListener('click', function(ev){ var b = ev.target.closest('[data-m]'); if (!b) return; st.modo = b.getAttribute('data-m'); pfDraw(); });
+    box.querySelector('.pf-acts').addEventListener('click', function(ev){ var a = ev.target.closest('[data-pfall]'); if (!a) return; ev.preventDefault(); var on = a.getAttribute('data-pfall') === '1'; st.open = {}; if (on) fk.forEach(function(f){ st.open[f] = true; }); pfDraw(); });
+    var tb = box.querySelector('table.pf-t tbody');
+    if (tb) tb.addEventListener('click', function(ev){ var tr = ev.target.closest('tr[data-pf]'); if (!tr) return; var f = tr.getAttribute('data-pf'); st.open[f] = !st.open[f]; pfDraw(); });
   }
 
   // ------------------------------------------------------------ lista
