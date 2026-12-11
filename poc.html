@@ -766,7 +766,7 @@ main.wide{padding-top:8px}
   function showApp(view){
     $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
     $('userName').textContent = S.user.nome + ' · ' + S.user.perfil;
-    $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !podeCatalogo()); $('navVend').classList.toggle('hidden', !podeCatalogo()); $('navAcessos').classList.toggle('hidden', !isAdmin()); $('navDem').classList.toggle('hidden', !isAdmin());
+    $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !podeCatalogo()); $('navVend').classList.toggle('hidden', !podeCatalogo()); $('navAcessos').classList.toggle('hidden', !isAdmin()); $('navDem').classList.toggle('hidden', !podeCatalogo());
     go(view || currentView || 'negocios');
     trackStart();
   }
@@ -780,7 +780,7 @@ main.wide{padding-top:8px}
       if (!cached) { showApp(view); return; }
       // já está na tela: atualiza sem perder filtros, ordenação nem o painel aberto
       $('userName').textContent = S.user.nome + ' · ' + S.user.perfil;
-      $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !podeCatalogo()); $('navVend').classList.toggle('hidden', !podeCatalogo()); $('navAcessos').classList.toggle('hidden', !isAdmin()); $('navDem').classList.toggle('hidden', !isAdmin());
+      $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !podeCatalogo()); $('navVend').classList.toggle('hidden', !podeCatalogo()); $('navAcessos').classList.toggle('hidden', !isAdmin()); $('navDem').classList.toggle('hidden', !podeCatalogo());
       if (currentView === 'negocios') refreshList();
       else if (currentView === 'painel') renderPainel();
     }).catch(function(e){ if (e.message.indexOf('SESSAO') === -1 && S.token && !cached) showLogin(e.message); });
@@ -2459,11 +2459,11 @@ main.wide{padding-top:8px}
     load();
   }
 
-  // ---- Demandas (v28): registro de melhorias do sistema — só Admin
+  // ---- Demandas (v28): registro de melhorias do sistema — Admin e Diretor
   function hojeISO(){ var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
   function dmBadge(s){ return s === 'Resolvido' ? '<span class="badge s-negociacao">Resolvido</span>' : '<span class="badge s-proposta">Pendente</span>'; }
   function renderDemandas(){
-    if (!isAdmin()) { go('negocios'); return; }
+    if (!podeCatalogo()) { go('negocios'); return; }
     S.lv = S.lv || {};
     if (!S.lv.dem) S.lv.dem = { q:'', f:{ sit:'Pendente' }, sort:{ key:'SolicitadoEm', dir:-1 } };
     var lv;
