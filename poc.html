@@ -415,6 +415,7 @@ td.nw{white-space:nowrap}
   function nowLocal(){ var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
   function options(list, sel, blank){ var h = blank !== undefined ? '<option value="">'+esc(blank)+'</option>' : ''; list.forEach(function(v){ h += '<option'+(String(v)===String(sel)?' selected':'')+'>'+esc(v)+'</option>'; }); return h; }
   function isAdmin(){ return S.user && S.user.perfil === 'Admin'; }
+  function podeCatalogo(){ return S.user && ['Admin','Diretor'].indexOf(S.user.perfil) !== -1; }
   function seesAll(){ return S.user && ['Admin','Diretor','Gerente'].indexOf(S.user.perfil) !== -1; }
 
   // Dentro do Google usa google.script.run; fora (GitHub Pages) chama a API JSON do Apps Script.
@@ -587,7 +588,7 @@ td.nw{white-space:nowrap}
   function showApp(view){
     $('loginView').classList.add('hidden'); $('appView').classList.remove('hidden');
     $('userName').textContent = S.user.nome + ' · ' + S.user.perfil;
-    $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !isAdmin()); $('navAcessos').classList.toggle('hidden', !isAdmin());
+    $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !podeCatalogo()); $('navAcessos').classList.toggle('hidden', !isAdmin());
     go(view || currentView || 'negocios');
     trackStart();
   }
@@ -601,7 +602,7 @@ td.nw{white-space:nowrap}
       if (!cached) { showApp(view); return; }
       // já está na tela: atualiza sem perder filtros, ordenação nem o painel aberto
       $('userName').textContent = S.user.nome + ' · ' + S.user.perfil;
-      $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !isAdmin()); $('navAcessos').classList.toggle('hidden', !isAdmin());
+      $('navUsuarios').classList.toggle('hidden', !isAdmin()); $('navMaq').classList.toggle('hidden', !podeCatalogo()); $('navAcessos').classList.toggle('hidden', !isAdmin());
       if (currentView === 'negocios') refreshList();
       else if (currentView === 'painel') renderPainel();
     }).catch(function(e){ if (e.message.indexOf('SESSAO') === -1 && S.token && !cached) showLogin(e.message); });
@@ -1378,7 +1379,7 @@ td.nw{white-space:nowrap}
 
   // ------------------------------------------------------------ v5: máquinas (catálogo)
   function renderMaquinas(){
-    if (!isAdmin()) { go('negocios'); return; }
+    if (!podeCatalogo()) { go('negocios'); return; }
     var edit = null;
     $('main').innerHTML =
       '<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px"><h1 style="margin:0">Máquinas</h1>' +
