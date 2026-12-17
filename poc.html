@@ -2675,7 +2675,7 @@ main.wide{padding-top:8px}
   function openAssinatura(){
     var atual = (S.user && S.user.assinatura) || '';
     openModal(
-      '<h2>✍️ Minha assinatura no WhatsApp</h2><div id="aMsg"></div>' +
+      '<div class="mv-top"><h2>✍️ Minha assinatura no WhatsApp</h2><a href="#" class="mv-help" data-ajuda="assinatura">❓ Como usar</a></div><div id="aMsg"></div>' +
       '<p class="hint" style="margin:0 0 10px">Vai no fim das mensagens que o sistema monta (📲 Mensagem ao vendedor). O WhatsApp não tem cor de letra: a cor vem dos emojis. Use *asteriscos* para <b>negrito</b> e _sublinhados_ para <i>itálico</i>. Em branco, a mensagem termina só com o seu nome.</p>' +
       '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">' +
         ASSIN_EMOJIS.map(function(e){ return '<button type="button" class="btn small" data-ins="'+e+'" title="Inserir '+e+'">'+e+'</button>'; }).join('') + '</div>' +

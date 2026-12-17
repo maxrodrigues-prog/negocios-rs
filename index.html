@@ -527,6 +527,7 @@ main.wide{padding-top:8px}
     <div class="userbox">
       <span id="userName"></span>
       <button id="btnAjuda" type="button" title="Como usar o sistema (abre em outra janela)">❓ Ajuda</button>
+      <button id="btnAssin" type="button" title="Assinatura das mensagens de WhatsApp">Assinatura</button>
       <button id="btnSenha" type="button">Senha</button>
       <button id="btnSair" type="button">Sair</button>
     </div>
@@ -617,6 +618,7 @@ main.wide{padding-top:8px}
       api_needsBootstrap: function(){ return false; },
       api_login: function(){ return { token:'demo', user: db.user }; },
       api_logout: function(){ return true; }, api_changePassword: function(){ return true; },
+      api_saveAssinatura: function(t, txt){ db.user.assinatura = String(txt || '').trim(); return db.user.assinatura; },
       api_init: function(){ return { user: db.user, listas: db.listas, negocios: JSON.parse(JSON.stringify(db.negs)), ultimos: ultimos() }; },
       api_getNegocio: function(t, id){ return { negocio: JSON.parse(JSON.stringify(db.negs.filter(function(n){ return n.ID === id; })[0])),
         contatos: db.conts.filter(function(c){ return c.NegocioID === id; }).sort(function(a,b){ return b.DataHora.localeCompare(a.DataHora); }) }; },
@@ -746,6 +748,7 @@ main.wide{padding-top:8px}
 
   $('btnSair').addEventListener('click', function(){ var t = S.token, aid = TRACK.id, tel = trackTake(); TRACK.id = null; logoutLocal(); if (!DEMO) run('api_logout', t, aid, tel).catch(function(){}); });
   $('btnSenha').addEventListener('click', openSenha);
+  $('btnAssin').addEventListener('click', openAssinatura);
   // v22: ajuda "Como usar" em outra janela, já no assunto da tela atual
   function abrirAjuda(sec){
     var w = window.open('ajuda.html#' + (sec || 'inicio'), 'nrsAjuda', 'width=1040,height=820,scrollbars=yes,resizable=yes');
@@ -1015,8 +1018,10 @@ main.wide{padding-top:8px}
       (eq ? 'Equipamento: ' + eq + '\n' : '') +
       'Situação: ' + (n.Situacao || '—') + '\n' +
       'Último contato registrado: ' + (u ? dateBR(u.DataHora) + ' – ' + u.Resumo : 'nenhum') + '\n\n' +
-      'Me responde com a novidade, por favor. Obrigado!';
+      'Me responde com a novidade, por favor. Obrigado!' + (assinaturaTxt() ? '\n\n' + assinaturaTxt() : '');
   }
+  /** Assinatura do usuário logado para o fim das mensagens de WhatsApp ('' = não tem). */
+  function assinaturaTxt(){ return S.user && S.user.assinatura ? String(S.user.assinatura).trim() : ''; }
   function cutucar(n){
     // v23: mensagem pontual, só deste negócio, para o vendedor dele
     if (!n || !n.Vendedor) { toast('Este negócio não tem vendedor.', true); return; }
@@ -2659,6 +2664,63 @@ main.wide{padding-top:8px}
     });
   }
 
+  // ------------------------------------------------------------ assinatura do WhatsApp
+  // O WhatsApp não tem cor de texto: a cor vem dos emojis. *negrito*, _itálico_ e ~tachado~ funcionam.
+  var ASSIN_EMOJIS = ['🟢','🔵','🟠','🔴','🟣','🟡','🟩','🟦','🟧','🟥','🟪','🟨','✅','📞','📱','📧','📍','🚜','🏗️','🤝','⭐','➡️'];
+  var ASSIN_LINHAS = ['━━━━━━━━━━━━', '─────────────', '🟩🟩🟩🟩🟩🟩', '🟦🟦🟦🟦🟦🟦'];
+  function assinSugestao(){
+    var nome = (S.user && S.user.nome) || 'Seu nome';
+    return '━━━━━━━━━━━━\n🟢 *' + nome + '*\n🔵 _Negócios RS_\n📱 (51) 9xxxx-xxxx';
+  }
+  function openAssinatura(){
+    var atual = (S.user && S.user.assinatura) || '';
+    openModal(
+      '<div class="mv-top"><h2>✍️ Minha assinatura no WhatsApp</h2><a href="#" class="mv-help" data-ajuda="assinatura">❓ Como usar</a></div><div id="aMsg"></div>' +
+      '<p class="hint" style="margin:0 0 10px">Vai no fim das mensagens que o sistema monta (📲 Mensagem ao vendedor). O WhatsApp não tem cor de letra: a cor vem dos emojis. Use *asteriscos* para <b>negrito</b> e _sublinhados_ para <i>itálico</i>. Em branco, a mensagem termina só com o seu nome.</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">' +
+        ASSIN_EMOJIS.map(function(e){ return '<button type="button" class="btn small" data-ins="'+e+'" title="Inserir '+e+'">'+e+'</button>'; }).join('') + '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">' +
+        ASSIN_LINHAS.map(function(l){ return '<button type="button" class="btn small" data-ins="'+l+'\n" title="Inserir linha">'+l+'</button>'; }).join('') +
+        '<button type="button" class="btn small" id="aB" title="Negrito no texto selecionado"><b>N</b></button>' +
+        '<button type="button" class="btn small" id="aI" title="Itálico no texto selecionado"><i>I</i></button>' +
+        '<button type="button" class="btn small" id="aSug">Usar sugestão</button></div>' +
+      '<textarea id="aTxt" rows="6" maxlength="400" aria-label="Assinatura" placeholder="Ex.: 🟢 *Seu nome*">'+esc(atual)+'</textarea>' +
+      '<label style="display:block;margin:12px 0 4px;font-size:13px;color:#667085">Como vai aparecer no WhatsApp</label>' +
+      '<div id="aPrev" style="background:#e7ffdb;border-radius:8px;padding:10px 12px;font-size:14.5px;line-height:1.45;min-height:40px"></div>' +
+      '<div class="actions"><button class="btn" id="aCancel">Cancelar</button><button class="btn primary" id="aSave">Salvar</button></div>'
+    );
+    var ta = $('aTxt');
+    function prev(){ $('aPrev').innerHTML = ta.value.trim() ? waFmt(ta.value) : '<span class="hint">(sem assinatura: termina com “— *' + esc((S.user && S.user.nome) || '') + '*”)</span>'; }
+    function ins(txt){
+      var a = ta.selectionStart, b = ta.selectionEnd, v = ta.value;
+      ta.value = v.slice(0, a) + txt + v.slice(b); ta.focus(); ta.selectionStart = ta.selectionEnd = a + txt.length; prev();
+    }
+    function wrap(m){
+      var a = ta.selectionStart, b = ta.selectionEnd, v = ta.value;
+      if (a === b) { ins(m + 'texto' + m); ta.selectionStart = a + m.length; ta.selectionEnd = a + m.length + 5; return; }
+      ta.value = v.slice(0, a) + m + v.slice(a, b) + m + v.slice(b); ta.focus(); ta.selectionStart = a; ta.selectionEnd = b + 2 * m.length; prev();
+    }
+    Array.prototype.forEach.call($('modalRoot').querySelectorAll('[data-ins],#aB,#aI'), function(bt){
+      bt.addEventListener('mousedown', function(ev){ ev.preventDefault(); }); // não tira o cursor do texto
+    });
+    Array.prototype.forEach.call($('modalRoot').querySelectorAll('[data-ins]'), function(bt){
+      bt.addEventListener('click', function(){ ins(bt.getAttribute('data-ins')); });
+    });
+    $('aB').addEventListener('click', function(){ wrap('*'); });
+    $('aI').addEventListener('click', function(){ wrap('_'); });
+    $('aSug').addEventListener('click', function(){ if (!ta.value.trim() || confirm('Trocar o texto atual pela sugestão?')) { ta.value = assinSugestao(); prev(); ta.focus(); } });
+    ta.addEventListener('input', prev); prev();
+    $('aCancel').addEventListener('click', closeModal);
+    $('aSave').addEventListener('click', function(){
+      $('aSave').disabled = true;
+      run('api_saveAssinatura', S.token, ta.value).then(function(salva){
+        S.user.assinatura = salva || '';
+        if (S.listas) writeCache({ user:S.user, listas:S.listas, negocios:S.negocios, ultimos:S.ultimos });
+        msg($('aMsg'), 'Assinatura salva.', 'ok'); setTimeout(closeModal, 900);
+      }).catch(function(e){ msg($('aMsg'), e.message); $('aSave').disabled = false; });
+    });
+  }
+
   // ---- Admin: trocar a senha de qualquer usuário (usa api_saveUsuario mantendo os demais dados)
   var PORTAL_URL = 'https://maxrodrigues-prog.github.io/negocios-rs/';
   function gerarSenha(){
@@ -2811,7 +2873,8 @@ main.wide{padding-top:8px}
     }
     out.push('');
     out.push('Obrigado! 🙏');
-    if (S.user && S.user.nome) out.push('— *' + S.user.nome + '*');
+    if (assinaturaTxt()) { out.push(''); out.push(assinaturaTxt()); }
+    else if (S.user && S.user.nome) out.push('— *' + S.user.nome + '*');
     return out.join('\n');
   }
 
